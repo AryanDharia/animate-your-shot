@@ -1,0 +1,27 @@
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Vercel local CLI state
+.vercel
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Logs, caches & temporary files
+*.log
+npm-debug.log*
+tmp/
+temp/
+*.tmp
+
+# Dependencies (none required for static site, guarded just in case)
+node_modules/

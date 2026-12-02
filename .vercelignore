@@ -1,0 +1,23 @@
+# Exclude Git & local agent/GSD tooling from Vercel static deployment
+.git
+.gitignore
+.agent
+.agents
+.gemini
+.gsd
+adapters
+docs
+scripts
+GSD-STYLE.md
+PROJECT_RULES.md
+model_capabilities.yaml
+
+# Exclude environment, logs & local artifacts
+.env
+.env.*
+*.log
+tmp
+temp
+.DS_Store
+Thumbs.db
+node_modules
