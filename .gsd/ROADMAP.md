@@ -19,11 +19,11 @@
 **Objective**: Integrate the preserved Living ASCII engine into `js/engines/ascii.js` with shared upload image, customization controls (character size, density, dark/paper theme, animation intensity, character ramp), calibration, PNG export, and full lifecycle cleanup.
 
 ### Phase v2-4: Particle Universe
-**Status**: 🔄 In Progress
+**Status**: ✅ Complete
 **Objective**: Build `js/engines/particles.js` with subject particle sampling, gentle motion, cursor attraction/repulsion, click-to-explode, smooth reassembly, palettes, customization controls, PNG export, and cleanup.
 
 ### Phase v2-5: Neon Pulse
-**Status**: ⬜ Not Started
+**Status**: 🔄 In Progress
 **Objective**: Build `js/engines/neon.js` with edge/contour detection, glowing neon outlines, animated electric pulses, moving light along contours, palettes, customization controls, reveal animation, PNG export, and cleanup.
 
 ### Phase v2-6: Complete Product Verification

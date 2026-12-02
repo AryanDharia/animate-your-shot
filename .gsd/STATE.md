@@ -7,13 +7,13 @@ updated: 2026-12-02T14:24:00+05:30
 ## Current Position
 
 **Milestone:** v2.0 — Animate Your Shot
-**Phase:** v2-4 — Particle Universe
+**Phase:** v2-5 — Neon Pulse
 **Status:** executing
-**Plan:** Phase v2-3 Living ASCII integration complete; building Particle Universe engine
+**Plan:** Phase v2-4 Particle Universe complete; building Neon Pulse engine
 
 ## Last Action
 
-Completed Phase v2-3 (Living ASCII Integration): integrated preserved ASCII portrait engine into `js/engines/ascii.js` with breathing, hair sway, eye-tracking/blinking, cursor & click ripples, Dark/Paper themes, calibration, PNG export, and full listener/canvas cleanup.
+Completed Phase v2-4 (Particle Universe): built `js/engines/particles.js` with Sobel+flood-fill subject sampling, quantized sprite blitting, cursor attract/repel, click-to-explode, palettes, PNG export, and cleanup.
 
 ## Next Steps
 

@@ -1,0 +1,495 @@
+/**
+ * js/engines/particles.js — STYLE 3: Particle Universe Engine
+ * Interactive cosmic particle portrait with cursor attraction/repulsion,
+ * click-to-explode, smooth spring reassembly, quantized sprite caching, and palettes.
+ */
+(() => {
+  'use strict';
+
+  let canvas = null;
+  let ctx = null;
+  let app = null;
+  let cfg = {};
+  let getCachedAnalysis = null;
+  let reducedMotion = false;
+
+  let viewW = 1280;
+  let viewH = 800;
+  let dpr = 1;
+  let rafId = null;
+  let isActive = false;
+  let lastTime = 0;
+  let elapsed = 0;
+
+  let samples = [];    // { nx, ny, r, g, b, lum, isEdge }
+  let particles = [];  // { x, y, vx, vy, tx, ty, r, g, b, size, phase, lum }
+  let stars = [];
+  let imgAspect = 1;
+  const spriteCache = new Map();
+  const SPRITE_CAP = 512;
+
+  const pointer = { x: 0, y: 0, active: false };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  function getSprite(r, g, b) {
+    const qr = r & 0xF8;
+    const qg = g & 0xF8;
+    const qb = b & 0xF8;
+    const key = (qr << 16) | (qg << 8) | qb;
+    let sp = spriteCache.get(key);
+    if (sp) return sp;
+    if (spriteCache.size >= SPRITE_CAP) return null;
+
+    sp = document.createElement('canvas');
+    sp.width = 24;
+    sp.height = 24;
+    const sctx = sp.getContext('2d');
+    const grad = sctx.createRadialGradient(12, 12, 1, 12, 12, 12);
+    grad.addColorStop(0, `rgba(255,255,255,0.95)`);
+    grad.addColorStop(0.28, `rgba(${qr},${qg},${qb},0.92)`);
+    grad.addColorStop(0.65, `rgba(${qr},${qg},${qb},0.22)`);
+    grad.addColorStop(1, `rgba(${qr},${qg},${qb},0)`);
+    sctx.fillStyle = grad;
+    sctx.fillRect(0, 0, 24, 24);
+    spriteCache.set(key, sp);
+    return sp;
+  }
+
+  function mapPaletteColor(r, g, b, lum) {
+    const pal = cfg.palette || 'original';
+    if (pal === 'original') return [r, g, b];
+    if (pal === 'nebula') {
+      return [
+        Math.round(85 + lum * 155),
+        Math.round(45 + lum * 135),
+        Math.round(165 + lum * 90)
+      ];
+    }
+    if (pal === 'solar') {
+      return [
+        Math.round(150 + lum * 105),
+        Math.round(65 + lum * 155),
+        Math.round(25 + lum * 80)
+      ];
+    }
+    if (pal === 'emerald') {
+      return [
+        Math.round(20 + lum * 90),
+        Math.round(110 + lum * 145),
+        Math.round(95 + lum * 135)
+      ];
+    }
+    return [r, g, b];
+  }
+
+  function analyzeSubject() {
+    const analysis = getCachedAnalysis(320);
+    if (!analysis) throw new Error('No image data');
+    const { width: w, height: h, data } = analysis;
+    imgAspect = w / h;
+
+    const lum = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      const o = i * 4;
+      lum[i] = (0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2]) / 255;
+    }
+
+    // Border-seeded background flood fill
+    const bgMask = new Uint8Array(w * h);
+    const isBgPixel = (idx) => {
+      const o = idx * 4;
+      if (data[o + 3] < 80) return true;
+      const mx = Math.max(data[o], data[o + 1], data[o + 2]);
+      const mn = Math.min(data[o], data[o + 1], data[o + 2]);
+      return lum[idx] > 0.88 && (mx - mn) < 28;
+    };
+
+    const stack = [];
+    for (let x = 0; x < w; x++) { stack.push(x, 0, x, h - 1); }
+    for (let y = 0; y < h; y++) { stack.push(0, y, w - 1, y); }
+    while (stack.length) {
+      const y = stack.pop(), x = stack.pop();
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      const idx = y * w + x;
+      if (bgMask[idx] || !isBgPixel(idx)) continue;
+      bgMask[idx] = 1;
+      stack.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
+    }
+
+    let fgCount = 0;
+    for (let i = 0; i < bgMask.length; i++) if (!bgMask[i]) fgCount++;
+    if (fgCount < w * h * 0.04) bgMask.fill(0);
+
+    // Sobel edge magnitude & bounding box
+    let minX = w, maxX = 0, minY = h, maxY = 0;
+    const edge = new Float32Array(w * h);
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const idx = y * w + x;
+        if (bgMask[idx]) continue;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        const gx = -lum[(y - 1) * w + x - 1] + lum[(y - 1) * w + x + 1]
+                   - 2 * lum[y * w + x - 1] + 2 * lum[y * w + x + 1]
+                   - lum[(y + 1) * w + x - 1] + lum[(y + 1) * w + x + 1];
+        const gy = -lum[(y - 1) * w + x - 1] - 2 * lum[(y - 1) * w + x] - lum[(y - 1) * w + x + 1]
+                   + lum[(y + 1) * w + x - 1] + 2 * lum[(y + 1) * w + x] + lum[(y + 1) * w + x + 1];
+        edge[idx] = Math.min(1, Math.hypot(gx, gy) * 1.4);
+      }
+    }
+
+    if (maxX <= minX || maxY <= minY) {
+      minX = 0; maxX = w - 1; minY = 0; maxY = h - 1;
+    }
+    const bw = Math.max(1, maxX - minX);
+    const bh = Math.max(1, maxY - minY);
+    imgAspect = bw / bh;
+
+    const edgePts = [];
+    const fillPts = [];
+    const step = 2;
+    for (let y = minY; y <= maxY; y += step) {
+      for (let x = minX; x <= maxX; x += step) {
+        const idx = y * w + x;
+        if (bgMask[idx]) continue;
+        const o = idx * 4;
+        const l = lum[idx];
+        const e = edge[idx];
+        const nx = ((x - minX) / bw) * 2 - 1;
+        const ny = ((y - minY) / bh) * 2 - 1;
+        const pt = {
+          nx, ny,
+          r: data[o], g: data[o + 1], b: data[o + 2],
+          lum: l,
+          isEdge: e > 0.28
+        };
+        if (pt.isEdge) edgePts.push(pt);
+        else fillPts.push(pt);
+      }
+    }
+
+    // Shuffle fill points so density scaling stays uniform
+    for (let i = fillPts.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = fillPts[i]; fillPts[i] = fillPts[j]; fillPts[j] = tmp;
+    }
+
+    samples = edgePts.concat(fillPts);
+    if (samples.length < 40) throw new Error('Insufficient subject detail');
+  }
+
+  function buildParticles(scatter = false) {
+    const isMobile = viewW < 640 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+    const baseCount = isMobile ? 2200 : 3800;
+    const targetCount = clamp(Math.round(baseCount * (cfg.density || 1.0)), 600, 5200);
+    const chosen = samples.slice(0, Math.min(targetCount, samples.length));
+
+    const maxW = viewW * 0.78;
+    const maxH = viewH * 0.72;
+    let drawW = maxH * imgAspect;
+    let drawH = maxH;
+    if (drawW > maxW) {
+      drawW = maxW;
+      drawH = drawW / Math.max(0.2, imgAspect);
+    }
+    const cx = viewW * 0.5;
+    const cy = viewH * 0.48;
+
+    spriteCache.clear();
+    const prev = particles;
+    particles = new Array(chosen.length);
+
+    for (let i = 0; i < chosen.length; i++) {
+      const s = chosen[i];
+      const tx = cx + s.nx * (drawW * 0.5);
+      const ty = cy + s.ny * (drawH * 0.5);
+      const [r, g, b] = mapPaletteColor(s.r, s.g, s.b, s.lum);
+
+      let x, y, vx = 0, vy = 0;
+      if (!scatter && prev[i]) {
+        x = prev[i].x;
+        y = prev[i].y;
+        vx = prev[i].vx;
+        vy = prev[i].vy;
+      } else {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.max(viewW, viewH) * (0.25 + Math.random() * 0.45);
+        x = cx + Math.cos(ang) * rad;
+        y = cy + Math.sin(ang) * rad;
+      }
+
+      particles[i] = {
+        x, y, vx, vy, tx, ty,
+        r, g, b,
+        size: (s.isEdge ? 2.1 : 1.75) + s.lum * 0.9,
+        phase: Math.random() * Math.PI * 2,
+        lum: s.lum
+      };
+    }
+  }
+
+  function buildStars() {
+    const count = Math.min(120, Math.round((viewW * viewH) / 14000));
+    stars = Array.from({ length: count }, () => ({
+      x: Math.random() * viewW,
+      y: Math.random() * viewH,
+      r: 0.5 + Math.random() * 1.1,
+      a: 0.15 + Math.random() * 0.45,
+      sp: 0.6 + Math.random() * 1.6,
+      ph: Math.random() * 6.28
+    }));
+  }
+
+  function resize() {
+    if (!canvas || !ctx) return;
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(viewW * dpr));
+    canvas.height = Math.max(1, Math.floor(viewH * dpr));
+    canvas.style.width = viewW + 'px';
+    canvas.style.height = viewH + 'px';
+    buildStars();
+    if (samples.length) buildParticles(false);
+  }
+
+  function frame(now) {
+    if (!isActive) return;
+    rafId = requestAnimationFrame(frame);
+
+    const dt = Math.min(0.04, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+    elapsed += dt;
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Deep cosmic background
+    const bg = ctx.createRadialGradient(viewW * 0.5, viewH * 0.45, 20, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.75);
+    bg.addColorStop(0, '#090f24');
+    bg.addColorStop(0.6, '#040712');
+    bg.addColorStop(1, '#02040a');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // Subtle twinkling stars
+    for (let i = 0; i < stars.length; i++) {
+      const st = stars[i];
+      const alpha = st.a * (0.65 + 0.35 * Math.sin(elapsed * st.sp + st.ph));
+      ctx.fillStyle = `rgba(210, 228, 255, ${alpha.toFixed(3)})`;
+      ctx.fillRect(st.x, st.y, st.r * 1.5, st.r * 1.5);
+    }
+
+    const moveAmp = reducedMotion ? 0.15 : (cfg.movement !== undefined ? cfg.movement : 1.0);
+    const interactStrength = cfg.interaction !== undefined ? cfg.interaction : 1.0;
+    const pSizeScale = cfg.size !== undefined ? cfg.size : 1.0;
+    const attract = cfg.cursorMode === 'attract';
+    const radius = Math.min(viewW, viewH) * 0.22;
+    const radiusSq = radius * radius;
+    const springK = 14.0;
+    const damping = Math.pow(0.86, dt * 60);
+
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+
+      // Gentle orbital drift around home target
+      const ox = Math.sin(elapsed * 1.15 + p.phase) * 2.6 * moveAmp;
+      const oy = Math.cos(elapsed * 0.95 + p.phase * 1.3) * 2.6 * moveAmp;
+      const hx = p.tx + ox;
+      const hy = p.ty + oy;
+
+      // Spring pull back to home
+      p.vx += (hx - p.x) * springK * dt;
+      p.vy += (hy - p.y) * springK * dt;
+
+      // Cursor attraction / repulsion
+      if (pointer.active && interactStrength > 0.01) {
+        const dx = p.x - pointer.x;
+        const dy = p.y - pointer.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < radiusSq && d2 > 1) {
+          const d = Math.sqrt(d2);
+          const falloff = 1 - d / radius;
+          const force = falloff * falloff * 950 * interactStrength * dt;
+          if (attract) {
+            // Pull inward + slight swirl
+            p.vx -= (dx / d) * force * 0.8 + (dy / d) * force * 0.35;
+            p.vy -= (dy / d) * force * 0.8 - (dx / d) * force * 0.35;
+          } else {
+            p.vx += (dx / d) * force;
+            p.vy += (dy / d) * force;
+          }
+        }
+      }
+
+      p.vx *= damping;
+      p.vy *= damping;
+      p.x += p.vx * dt * 60 * 0.16;
+      p.y += p.vy * dt * 60 * 0.16;
+
+      const sp = getSprite(p.r, p.g, p.b);
+      const drawSize = p.size * pSizeScale * 3.4;
+      const half = drawSize * 0.5;
+      if (sp) {
+        ctx.globalAlpha = 0.82;
+        ctx.drawImage(sp, p.x - half, p.y - half, drawSize, drawSize);
+      } else {
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = `rgb(${p.r},${p.g},${p.b})`;
+        ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function onPointerMove(e) {
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    pointer.active = true;
+  }
+  function onPointerLeave() { pointer.active = false; }
+  function onBlur() { pointer.active = false; }
+
+  function onPointerDown(e) {
+    if (e.target && e.target.closest && e.target.closest('.stage-switcher, .stage-top-right, .custom-drawer, .control-bar, .modal-card')) return;
+    const cx = e.clientX;
+    const cy = e.clientY;
+    pointer.x = cx;
+    pointer.y = cy;
+    pointer.active = true;
+
+    // Click-to-explode radial impulse
+    const blastR = Math.min(viewW, viewH) * 0.36;
+    const blastRSq = blastR * blastR;
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      const dx = p.x - cx;
+      const dy = p.y - cy;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < blastRSq) {
+        const d = Math.sqrt(d2) || 1;
+        const k = (1 - d / blastR) * (18 + Math.random() * 14);
+        p.vx += (dx / d) * k;
+        p.vy += (dy / d) * k;
+      }
+    }
+  }
+
+  function exportPng() {
+    if (!canvas) return;
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        if (app) app.showToast('Could not export particle snapshot');
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.download = 'particle-universe-portrait.png';
+      a.href = url;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      if (app) app.showToast('Saved particle-universe-portrait.png');
+    }, 'image/png');
+  }
+
+  function cleanup() {
+    isActive = false;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    window.removeEventListener('pointermove', onPointerMove);
+    document.removeEventListener('pointerleave', onPointerLeave);
+    window.removeEventListener('blur', onBlur);
+    window.removeEventListener('pointerdown', onPointerDown);
+    particles = [];
+    samples = [];
+    stars = [];
+    spriteCache.clear();
+  }
+
+  window.AYS.StyleManager.registerEngine({
+    id: 'particles',
+    name: 'Particle Universe',
+    badge: 'Interactive',
+    description: 'Thousands of luminous particles form your subject with cursor gravity, click-to-explode bursts & smooth reassembly.',
+    previewArt: '  · ✦ * · ✦\n* · ✦ · * ·\n  ✦ · * ✦ ·',
+    supportsAudio: false,
+    supportsName: false,
+    defaults: {
+      density: 1.0,
+      size: 1.0,
+      palette: 'original',
+      movement: 1.0,
+      interaction: 1.0,
+      cursorMode: 'repel'
+    },
+    controls: [
+      { key: 'density', label: 'Particle Density', type: 'range', min: 0.5, max: 1.4, step: 0.1, format: (v) => Math.round(v * 100) + '%' },
+      { key: 'size', label: 'Particle Size', type: 'range', min: 0.7, max: 1.8, step: 0.1, format: (v) => v.toFixed(1) + '×' },
+      {
+        key: 'palette', label: 'Color Palette', type: 'select',
+        options: [
+          { value: 'original', label: 'Original Photo' },
+          { value: 'nebula', label: 'Cosmic Nebula' },
+          { value: 'solar', label: 'Solar Flare' },
+          { value: 'emerald', label: 'Emerald Aurora' }
+        ]
+      },
+      { key: 'movement', label: 'Movement Intensity', type: 'range', min: 0.2, max: 1.8, step: 0.1, format: (v) => Math.round(v * 100) + '%' },
+      { key: 'interaction', label: 'Mouse Force', type: 'range', min: 0, max: 2.0, step: 0.2, format: (v) => Math.round(v * 100) + '%' },
+      {
+        key: 'cursorMode', label: 'Cursor Mode', type: 'select',
+        options: [
+          { value: 'repel', label: 'Repel Particles' },
+          { value: 'attract', label: 'Attract Vortex' }
+        ]
+      }
+    ],
+    mount(payload) {
+      canvas = payload.canvas;
+      ctx = canvas.getContext('2d', { alpha: false });
+      app = payload.app;
+      cfg = payload.config || {};
+      getCachedAnalysis = payload.getCachedAnalysis;
+      reducedMotion = Boolean(payload.reducedMotion);
+
+      analyzeSubject();
+      isActive = true;
+      elapsed = 0;
+      lastTime = performance.now();
+      pointer.active = false;
+
+      resize();
+      buildParticles(true);
+
+      window.addEventListener('pointermove', onPointerMove);
+      document.addEventListener('pointerleave', onPointerLeave);
+      window.addEventListener('blur', onBlur);
+      window.addEventListener('pointerdown', onPointerDown);
+
+      if (app) app.showToast('Move cursor to interact · Click anywhere to explode particles', 3400);
+      rafId = requestAnimationFrame(frame);
+    },
+    updateConfig(newCfg, key) {
+      cfg = newCfg;
+      if (key === 'density' || key === 'palette' || key === '__reset__') {
+        buildParticles(false);
+      }
+    },
+    replay() {
+      elapsed = 0;
+      buildParticles(true);
+    },
+    exportPng,
+    resize,
+    cleanup
+  });
+})();
