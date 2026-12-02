@@ -11,15 +11,15 @@
 **Objective**: Build the new Animate Your Shot homepage & branding, unified photo upload system (`js/upload.js`), style gallery & engine lifecycle registry (`js/style-manager.js`), shared stage/controls (`js/app.js`), and modular `index.html` + `style.css`.
 
 ### Phase v2-2: Drone Show Integration
-**Status**: 🔄 In Progress
+**Status**: ✅ Complete
 **Objective**: Integrate the preserved Drone Show engine into `js/engines/drone-show.js` with full lifecycle cleanup and customization controls (speed, density, palette, fireworks intensity, name visibility, sound).
 
 ### Phase v2-3: Living ASCII Integration
-**Status**: ⬜ Not Started
+**Status**: ✅ Complete
 **Objective**: Integrate the preserved Living ASCII engine into `js/engines/ascii.js` with shared upload image, customization controls (character size, density, dark/paper theme, animation intensity, character ramp), calibration, PNG export, and full lifecycle cleanup.
 
 ### Phase v2-4: Particle Universe
-**Status**: ⬜ Not Started
+**Status**: 🔄 In Progress
 **Objective**: Build `js/engines/particles.js` with subject particle sampling, gentle motion, cursor attraction/repulsion, click-to-explode, smooth reassembly, palettes, customization controls, PNG export, and cleanup.
 
 ### Phase v2-5: Neon Pulse

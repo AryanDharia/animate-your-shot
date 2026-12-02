@@ -7,13 +7,13 @@ updated: 2026-12-02T14:24:00+05:30
 ## Current Position
 
 **Milestone:** v2.0 — Animate Your Shot
-**Phase:** v2-2 — Drone Show Integration
+**Phase:** v2-4 — Particle Universe
 **Status:** executing
-**Plan:** Phase v2-1 foundation complete; integrating Drone Show engine
+**Plan:** Phase v2-3 Living ASCII integration complete; building Particle Universe engine
 
 ## Last Action
 
-Completed Phase v2-1 (Product Foundation): created `index.html`, `style.css`, `js/upload.js`, `js/style-manager.js`, and `js/app.js` with unified upload, style gallery, 6 upcoming styles, stage switcher, customization drawer, and lifecycle cleanup.
+Completed Phase v2-3 (Living ASCII Integration): integrated preserved ASCII portrait engine into `js/engines/ascii.js` with breathing, hair sway, eye-tracking/blinking, cursor & click ripples, Dark/Paper themes, calibration, PNG export, and full listener/canvas cleanup.
 
 ## Next Steps
 
