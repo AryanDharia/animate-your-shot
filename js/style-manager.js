@@ -62,78 +62,90 @@
   function getPreviewArtwork(id) {
     if (id === 'drone-show') {
       return `
-        <svg class="card-svg-art" viewBox="0 0 240 130" aria-hidden="true">
+        <svg class="card-svg-art" viewBox="0 0 260 144" aria-hidden="true">
           <defs>
-            <linearGradient id="skyGrad01" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#0B1120"/>
-              <stop offset="100%" stop-color="#141E33"/>
+            <linearGradient id="dsSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#05070D"/>
+              <stop offset="100%" stop-color="#0C1426"/>
             </linearGradient>
           </defs>
-          <rect width="240" height="130" fill="url(#skyGrad01)"/>
-          <!-- Horizon & subtle skyline silhouette -->
-          <path d="M0 112 L18 112 L18 102 L34 102 L34 112 L52 112 L52 96 L64 96 L64 112 L176 112 L176 98 L192 98 L192 112 L212 112 L212 104 L228 104 L228 112 L240 112 L240 130 L0 130 Z" fill="#060A14"/>
-          <!-- Airborne drone formation dots -->
+          <rect width="260" height="144" fill="url(#dsSky)"/>
+          <!-- Mini source photo inset on left -->
+          <g transform="translate(14, 34)">
+            <rect width="46" height="58" rx="6" fill="#171C26" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+            <circle cx="23" cy="22" r="10" fill="#CBD5E1" opacity="0.78"/>
+            <path d="M9 52 C9 37, 37 37, 37 52" fill="#64748B" opacity="0.8"/>
+            <text x="23" y="70" text-anchor="middle" fill="#64748B" font-size="7" font-family="monospace">PHOTO</text>
+          </g>
+          <!-- Transform arrow -->
+          <path d="M66 63 L82 63 M78 59 L82 63 L78 67" fill="none" stroke="rgba(148,163,184,0.45)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- City skyline -->
+          <path d="M0 128 L16 128 L16 118 L30 118 L30 128 L76 128 L76 112 L90 112 L90 128 L192 128 L192 114 L208 114 L208 128 L226 128 L226 120 L244 120 L244 128 L260 128 L260 144 L0 144 Z" fill="#04060B"/>
+          <!-- Drone formation portrait -->
           <g fill="#F8FAFC">
-            <circle cx="120" cy="30" r="1.5"/><circle cx="112" cy="33" r="1.3"/><circle cx="128" cy="33" r="1.3"/>
-            <circle cx="105" cy="40" r="1.4"/><circle cx="135" cy="40" r="1.4"/><circle cx="120" cy="39" r="1.1" opacity="0.7"/>
-            <circle cx="102" cy="49" r="1.4"/><circle cx="111" cy="47" r="1.3"/><circle cx="129" cy="47" r="1.3"/><circle cx="138" cy="49" r="1.4"/>
-            <circle cx="106" cy="58" r="1.3"/><circle cx="120" cy="57" r="1.2" opacity="0.8"/><circle cx="134" cy="58" r="1.3"/>
-            <circle cx="114" cy="65" r="1.4"/><circle cx="126" cy="65" r="1.4"/>
-            <circle cx="96" cy="76" r="1.4" fill="#93C5FD"/><circle cx="106" cy="73" r="1.3" fill="#93C5FD"/><circle cx="120" cy="72" r="1.3" fill="#93C5FD"/>
-            <circle cx="134" cy="73" r="1.3" fill="#93C5FD"/><circle cx="144" cy="76" r="1.4" fill="#93C5FD"/>
-            <circle cx="88" cy="85" r="1.3" fill="#60A5FA"/><circle cx="100" cy="84" r="1.2" fill="#93C5FD"/><circle cx="120" cy="83" r="1.2" fill="#93C5FD"/><circle cx="140" cy="84" r="1.2" fill="#93C5FD"/><circle cx="152" cy="85" r="1.3" fill="#60A5FA"/>
+            <circle cx="152" cy="26" r="1.4"/><circle cx="144" cy="29" r="1.3"/><circle cx="160" cy="29" r="1.3"/>
+            <circle cx="137" cy="36" r="1.3"/><circle cx="167" cy="36" r="1.3"/><circle cx="152" cy="35" r="1.1" opacity="0.7"/>
+            <circle cx="134" cy="45" r="1.3"/><circle cx="144" cy="43" r="1.2"/><circle cx="160" cy="43" r="1.2"/><circle cx="170" cy="45" r="1.3"/>
+            <circle cx="138" cy="54" r="1.2"/><circle cx="152" cy="53" r="1.1" opacity="0.75"/><circle cx="166" cy="54" r="1.2"/>
+            <circle cx="146" cy="61" r="1.3"/><circle cx="158" cy="61" r="1.3"/>
+            <circle cx="128" cy="72" r="1.3" fill="#93C5FD"/><circle cx="139" cy="69" r="1.3" fill="#93C5FD"/><circle cx="152" cy="68" r="1.3" fill="#93C5FD"/>
+            <circle cx="165" cy="69" r="1.3" fill="#93C5FD"/><circle cx="176" cy="72" r="1.3" fill="#93C5FD"/>
+            <circle cx="120" cy="82" r="1.3" fill="#60A5FA"/><circle cx="133" cy="81" r="1.2" fill="#93C5FD"/><circle cx="152" cy="80" r="1.2" fill="#93C5FD"/><circle cx="171" cy="81" r="1.2" fill="#93C5FD"/><circle cx="184" cy="82" r="1.3" fill="#60A5FA"/>
           </g>
-          <!-- Warm golden firework accent -->
-          <g stroke="#FBBF24" stroke-width="1" stroke-linecap="round" opacity="0.75">
-            <line x1="186" y1="36" x2="192" y2="28"/><line x1="186" y1="36" x2="195" y2="38"/>
-            <line x1="186" y1="36" x2="184" y2="46"/><line x1="186" y1="36" x2="177" y2="33"/>
-            <line x1="186" y1="36" x2="179" y2="43"/>
+          <!-- Warm gold firework burst -->
+          <g stroke="#FBBF24" stroke-width="1" stroke-linecap="round" opacity="0.72">
+            <line x1="218" y1="38" x2="225" y2="29"/><line x1="218" y1="38" x2="229" y2="41"/>
+            <line x1="218" y1="38" x2="216" y2="49"/><line x1="218" y1="38" x2="208" y2="33"/>
+            <line x1="218" y1="38" x2="210" y2="46"/>
           </g>
-          <!-- Single-stroke caption dots -->
-          <g fill="#FDE68A" opacity="0.85">
-            <circle cx="102" cy="98" r="1"/><circle cx="108" cy="98" r="1"/><circle cx="114" cy="98" r="1"/>
-            <circle cx="120" cy="98" r="1"/><circle cx="126" cy="98" r="1"/><circle cx="132" cy="98" r="1"/><circle cx="138" cy="98" r="1"/>
+          <!-- Drone lettering -->
+          <g fill="#FDE68A" opacity="0.88">
+            <circle cx="134" cy="100" r="1"/><circle cx="140" cy="100" r="1"/><circle cx="146" cy="100" r="1"/>
+            <circle cx="152" cy="100" r="1"/><circle cx="158" cy="100" r="1"/><circle cx="164" cy="100" r="1"/><circle cx="170" cy="100" r="1"/>
           </g>
         </svg>`;
     }
     if (id === 'ascii') {
       return `
         <div class="ascii-art-preview" aria-hidden="true">
-          <span>. : : * + % # @ @ # % + * : : .</span>
-          <span>: * + # @ @ M W M @ @ # + * :</span>
-          <span>* # @ W M # % * * % # M W @ # *</span>
-          <span>+ @ M % * : . &nbsp; &nbsp; . : * % M @ +</span>
+          <span>. : : * + # @ @ @ # + * : : .</span>
+          <span>: * + # @ W M M M W @ # + * :</span>
+          <span>* # @ M O * : : : * O M @ # *</span>
+          <span>+ @ W # + : . - . : + # W @ +</span>
           <span>: # @ # + : . : : . : + # @ # :</span>
+          <span>* + # @ M # * + * # M @ # + *</span>
           <span>. : * + # % @ @ @ @ % # + * : .</span>
         </div>`;
     }
     if (id === 'particles') {
       return `
-        <svg class="card-svg-art" viewBox="0 0 240 130" aria-hidden="true">
-          <rect width="240" height="130" fill="#12131A"/>
+        <svg class="card-svg-art" viewBox="0 0 260 144" aria-hidden="true">
+          <rect width="260" height="144" fill="#0B0E16"/>
+          <!-- Left: solid portrait silhouette fragmenting into 3D particles -->
+          <circle cx="76" cy="52" r="15" fill="#94A3B8" opacity="0.28"/>
+          <path d="M52 104 C52 78, 100 78, 100 104" fill="#64748B" opacity="0.28"/>
+          <!-- Dispersing kinetic particles -->
           <g fill="#E2E8F0">
-            <circle cx="120" cy="64" r="2.2" fill="#F8FAFC"/>
-            <circle cx="104" cy="54" r="1.7" fill="#CBD5E1"/><circle cx="136" cy="52" r="1.8" fill="#CBD5E1"/>
-            <circle cx="92" cy="68" r="1.5" fill="#94A3B8"/><circle cx="148" cy="69" r="1.5" fill="#94A3B8"/>
-            <circle cx="110" cy="79" r="1.6" fill="#CBD5E1"/><circle cx="131" cy="78" r="1.6" fill="#CBD5E1"/>
-            <circle cx="78" cy="48" r="1.2" opacity="0.7"/><circle cx="162" cy="46" r="1.2" opacity="0.7"/>
-            <circle cx="68" cy="82" r="1.1" opacity="0.55"/><circle cx="174" cy="84" r="1.1" opacity="0.55"/>
-            <circle cx="118" cy="36" r="1.4" fill="#A5B4FC"/><circle cx="122" cy="92" r="1.4" fill="#A5B4FC"/>
-            <circle cx="54" cy="58" r="0.9" opacity="0.4"/><circle cx="188" cy="62" r="0.9" opacity="0.4"/>
-            <circle cx="84" cy="32" r="0.9" opacity="0.45"/><circle cx="156" cy="96" r="1" opacity="0.45"/>
-            <circle cx="42" cy="98" r="0.8" opacity="0.3"/><circle cx="198" cy="30" r="0.8" opacity="0.3"/>
+            <circle cx="96" cy="48" r="2.2"/><circle cx="110" cy="42" r="1.9"/><circle cx="126" cy="52" r="2.3"/>
+            <circle cx="104" cy="64" r="1.8"/><circle cx="122" cy="70" r="2.0" fill="#93C5FD"/>
+            <circle cx="142" cy="46" r="1.7" fill="#93C5FD"/><circle cx="148" cy="66" r="2.1"/>
+            <circle cx="164" cy="54" r="1.6" opacity="0.8"/><circle cx="176" cy="74" r="1.8" fill="#A5B4FC"/>
+            <circle cx="134" cy="86" r="1.6" opacity="0.85"/><circle cx="158" cy="92" r="1.5" opacity="0.7"/>
+            <circle cx="188" cy="44" r="1.3" opacity="0.65"/><circle cx="204" cy="64" r="1.4" opacity="0.55"/>
+            <circle cx="196" cy="94" r="1.2" opacity="0.5"/><circle cx="222" cy="52" r="1.1" opacity="0.4"/>
+            <circle cx="118" cy="28" r="1.2" opacity="0.55"/><circle cx="216" cy="84" r="1.0" opacity="0.35"/>
           </g>
-          <circle cx="120" cy="64" r="28" fill="none" stroke="rgba(165,180,252,0.22)" stroke-dasharray="2 4"/>
-          <circle cx="120" cy="64" r="46" fill="none" stroke="rgba(148,163,184,0.12)" stroke-dasharray="1 5"/>
         </svg>`;
     }
     return `
-      <svg class="card-svg-art" viewBox="0 0 240 130" aria-hidden="true">
-        <rect width="240" height="130" fill="#111015"/>
-        <path d="M90 96 C90 66, 150 66, 150 96" fill="none" stroke="#38BDF8" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>
-        <circle cx="120" cy="48" r="19" fill="none" stroke="#FB7185" stroke-width="1.8" opacity="0.9"/>
-        <path d="M111 45 L116 45 M124 45 L129 45 M114 55 Q120 60 126 55" fill="none" stroke="#FDA4AF" stroke-width="1.4" stroke-linecap="round"/>
-        <path d="M74 102 C74 58, 166 58, 166 102" fill="none" stroke="#38BDF8" stroke-width="0.9" opacity="0.3"/>
+      <svg class="card-svg-art" viewBox="0 0 260 144" aria-hidden="true">
+        <rect width="260" height="144" fill="#0B0B11"/>
+        <!-- Restrained contour-traced portrait -->
+        <path d="M84 114 C84 82, 176 82, 176 114" fill="none" stroke="#38BDF8" stroke-width="1.8" stroke-linecap="round" opacity="0.88"/>
+        <circle cx="130" cy="56" r="22" fill="none" stroke="#FB7185" stroke-width="1.8" opacity="0.92"/>
+        <path d="M120 52 L126 52 M134 52 L140 52 M123 64 Q130 69 137 64" fill="none" stroke="#FDA4AF" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M68 120 C68 72, 192 72, 192 120" fill="none" stroke="#38BDF8" stroke-width="0.9" opacity="0.28"/>
+        <circle cx="130" cy="56" r="30" fill="none" stroke="#FB7185" stroke-width="0.7" stroke-dasharray="3 5" opacity="0.35"/>
       </svg>`;
   }
 
