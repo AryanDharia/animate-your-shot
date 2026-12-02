@@ -1156,7 +1156,10 @@
 
     if (imageMode === 'sketch') {
       // Importance-weighted placement: outlines/visor/fingers/logos first, shading second
-      sketchCandidates.sort((a, b) => (b.importance + Math.random() * 8) - (a.importance + Math.random() * 8));
+      for (let i = 0; i < sketchCandidates.length; i++) {
+        sketchCandidates[i].sortKey = sketchCandidates[i].importance + Math.random() * 8;
+      }
+      sketchCandidates.sort((a, b) => b.sortKey - a.sortKey);
       for (let i = 0; i < sketchCandidates.length && selected.length < maxDrones; i++) {
         const pt = sketchCandidates[i];
         const reqDist = pt.tier === 0 ? minDist * 0.88 : (pt.tier === 1 ? minDist * 1.24 : minDist * 1.65);
@@ -1211,7 +1214,7 @@
     if (!strip) {
       strip = document.createElement('div');
       strip.id = 'debugStrip';
-      strip.style.cssText = 'position:fixed;top:12px;left:12px;z-index:90;display:flex;gap:6px;padding:6px;background:rgba(4,8,18,0.85);border:1px solid rgba(255,255,255,0.2);border-radius:10px;pointer-events:none;';
+      strip.style.cssText = 'position:fixed;top:12px;left:12px;max-width:calc(100vw - 72px);overflow-x:auto;z-index:90;display:flex;gap:6px;padding:6px;background:rgba(4,8,18,0.85);border:1px solid rgba(255,255,255,0.2);border-radius:10px;pointer-events:none;';
       document.body.appendChild(strip);
     }
     strip.innerHTML = '';
@@ -1944,7 +1947,10 @@
 
     const filename = sanitizeFilename(state.visitorName);
     exportCanvas.toBlob((blob) => {
-      if (!blob) return;
+      if (!blob) {
+        showToast('Could not export snapshot image');
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -2060,7 +2066,11 @@
           loadingOverlay.classList.add('hidden');
           welcomeScreen.classList.remove('hidden');
           controlBar.classList.add('hidden');
-          showError('Could not extract a clear portrait from this image. Please try another photo.');
+          if (err && err.name === 'SecurityError') {
+            showError('This remote image blocks cross-origin pixel access (CORS). Please download it and upload the file directly.');
+          } else {
+            showError('Could not extract a clear portrait from this image. Please try another photo.');
+          }
         }
       }, 30);
     });

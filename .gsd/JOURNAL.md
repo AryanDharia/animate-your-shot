@@ -6,6 +6,20 @@
 
 ## Sessions
 
+## Session: 2026-12-02 14:10 — Phase 2 Complete
+
+### Objective
+Address Phase 2 technical debt and robustness items in `drone-show.js`.
+
+### Accomplished
+- ✅ Precomputed `sortKey` for deterministic `sketchCandidates.sort()`.
+- ✅ Added explicit `SecurityError` CORS error message in `generateAndLaunchShow()`.
+- ✅ Added null-blob error toast in `saveShowSnapshot()`.
+- ✅ Constrained `#debugStrip` width (`max-width:calc(100vw - 72px);overflow-x:auto;`) for mobile viewports.
+- ✅ Verified with `node --check drone-show.js` and browser regression (`test-sketch.png`, `phase2-test-drone-show.png`, `0` console errors).
+
+---
+
 ## Session: 2026-12-02 14:06 — Phase 1 Complete
 
 ### Objective

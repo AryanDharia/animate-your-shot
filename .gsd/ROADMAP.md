@@ -1,6 +1,6 @@
 # ROADMAP.md
 
-> **Current Phase**: Phase 2 — Technical Debt & Robustness Fixes
+> **Current Phase**: Phase 3 — Rendering Performance Optimization
 > **Milestone**: v1.0 — Brownfield Baseline & Hardening
 > **Last updated**: 2026-12-02
 
@@ -8,7 +8,7 @@
 - [x] Map existing codebase architecture and technology stack (`.gsd/ARCHITECTURE.md`, `.gsd/STACK.md`)
 - [x] Initialize GSD specification and planning state without altering existing website files
 - [x] Verify baseline application behavior across image modes, audio, export, and responsive viewports
-- [ ] Mitigate high-priority technical risks without breaking existing functionality
+- [x] Mitigate high-priority technical risks without breaking existing functionality
 
 ## Phases
 
@@ -18,7 +18,7 @@
 **Requirements**: REQ-01, REQ-02, REQ-04
 
 ### Phase 2: Technical Debt & Robustness Fixes
-**Status**: ⬜ Not Started
+**Status**: ✅ Complete
 **Objective**: Safely address identified risks: graceful CORS error messaging for `?photo=`, deterministic `sketchCandidates` sorting, and `bgMask` contour check review.
 **Requirements**: REQ-03
 
