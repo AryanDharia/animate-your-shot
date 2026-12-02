@@ -6,6 +6,19 @@
 
 ## Sessions
 
+## Session: 2026-12-02 15:03 — Critical Regression Audit (Living ASCII & Particle Universe)
+
+### Objective
+Investigate and fix regressions in `js/engines/ascii.js` (uncalibrated eyes blinking) and `js/engines/particles.js` (non-white background segmentation) without modifying `animated-ASCII-portrait-main`.
+
+### Accomplished
+- ✅ Restored original `animated-ascii.js` calibration-first behavior in `js/engines/ascii.js` (`eyes: []` on new upload; `C`-key 3-click calibration activates eyes and persists per uploaded `Image` across style switches).
+- ✅ Replaced white-only backdrop check in `js/engines/particles.js` with 4-bit border-histogram mode flood fill + connected-component pruning + cluttered-backdrop center/edge fallback.
+- ✅ Verified in Node (`fgPct` 35.0% on white/black/grey, 35.9% on colorful gradient) and live browser (`dark-bg-portrait.png`, `colorful-bg-logo.png`, ASCII calibration persistence, all 4 engines, PNG exports, `0` console errors).
+- ⚠️ Remaining unverified: `prefers-reduced-motion: reduce` runtime check and physical Safari/iOS device testing.
+
+---
+
 ## Session: 2026-12-02 14:38 — Milestone v2.0 Complete (Animate Your Shot)
 
 ### Objective

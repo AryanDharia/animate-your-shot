@@ -18,12 +18,11 @@
   const CHAR_ASPECT = 0.6;
   const REVEAL_SECONDS = 3.4;
 
+  // New uploads start without eye regions (matching original animated-ascii.js loadFile):
+  // eyes remain inactive until the user calibrates them with the C key.
   const DEFAULT_SETTINGS = {
-    eyes: [
-      { x: 0.40, y: 0.36, w: 0.07, h: 0.04 },
-      { x: 0.56, y: 0.36, w: 0.07, h: 0.04 }
-    ],
-    face: { x: 0.48, y: 0.45, w: 0.16, h: 0.28 },
+    eyes: [],
+    face: { x: 0.5, y: 0.42, w: 0.18, h: 0.28 },
     wind: { x: 1, y: -0.2 },
     body: [],
     hand: [],
@@ -35,6 +34,8 @@
   let app = null;
   let cfg = {};
   let settings = Object.assign({}, DEFAULT_SETTINGS);
+  let calibratedImage = null;
+  let calibratedSettings = null;
   let image = null;
   let cells = [];
   let grid = [];
@@ -667,9 +668,11 @@
     const eyesSet = [{ x: r3(lx), y: r3(ly), w: ew, h: eh }, { x: r3(rx), y: r3(ry), w: ew, h: eh }];
     const faceSet = { x: r3((lx + rx) / 2), y: r3(eyeY + (chinY - eyeY) * 0.25), w: r3(dx), h: r3((chinY - eyeY) * 0.83) };
     settings = Object.assign({}, settings, { eyes: eyesSet, face: faceSet });
+    calibratedImage = image;
+    calibratedSettings = Object.assign({}, settings);
     calib = { done: true };
     build();
-    if (app) app.showToast('Eye-tracking & blinking calibrated!', 3200);
+    if (app) app.showToast('Eye-tracking & blinking calibrated! Press D to inspect overlay.', 3600);
   }
 
   // Event Handlers (bound on mount, removed on cleanup)
@@ -683,7 +686,7 @@
   function onBlur() { mouse.active = false; }
   function onPointerDown(e) {
     if (e.target && e.target.closest && e.target.closest('.stage-switcher, .stage-top-right, .custom-drawer, .control-bar, .modal-card')) return;
-    if (calib && calib.done) { calib = null; return; }
+    if (calib && calib.done) { calib = null; if (app) app.showToast(''); return; }
     if (calib) { calibClick(e.clientX, e.clientY); return; }
     onPointerMove(e);
     ripples.push({ x: e.clientX, y: e.clientY, t: (performance.now() - startTime) / 1000 });
@@ -794,7 +797,13 @@
       cfg = payload.config || {};
       reducedMotion = Boolean(payload.reducedMotion);
       image = payload.image;
-      settings = Object.assign({}, DEFAULT_SETTINGS);
+      if (calibratedImage === image && calibratedSettings) {
+        settings = Object.assign({}, calibratedSettings);
+      } else {
+        settings = Object.assign({}, DEFAULT_SETTINGS, { eyes: [] });
+        calibratedImage = null;
+        calibratedSettings = null;
+      }
 
       bloom = document.createElement('canvas');
       bctx = bloom.getContext('2d');
@@ -813,7 +822,12 @@
       window.addEventListener('pointerdown', onPointerDown);
       window.addEventListener('keydown', onKeyDown);
 
-      if (app) app.showToast('Move cursor for ripples & gaze · Click for waves · Press C to calibrate eyes', 3600);
+      if (app) {
+        const msg = settings.eyes && settings.eyes.length
+          ? 'Move cursor for ripples & gaze · Click for waves · Press D for debug'
+          : 'Move cursor for ripples · Click for waves · Press C to calibrate eyes & blinking';
+        app.showToast(msg, 3800);
+      }
       rafId = requestAnimationFrame(frame);
     },
     updateConfig(newCfg, key) {

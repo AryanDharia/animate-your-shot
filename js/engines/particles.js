@@ -94,31 +94,137 @@
       lum[i] = (0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2]) / 255;
     }
 
-    // Border-seeded background flood fill
+    // Sample border pixels using a 4-bit quantized color histogram to find the dominant backdrop mode
+    // (robust even when subject shoulders/torso touch the bottom border)
+    const borderIndices = [];
+    for (let x = 0; x < w; x++) { borderIndices.push(x, (h - 1) * w + x); }
+    for (let y = 1; y < h - 1; y++) { borderIndices.push(y * w, y * w + (w - 1)); }
+
+    const hist = new Map();
+    let opaqueBorder = 0;
+    let bestBin = null;
+    for (let k = 0; k < borderIndices.length; k++) {
+      const o = borderIndices[k] * 4;
+      if (data[o + 3] < 80) continue;
+      opaqueBorder++;
+      const key = ((data[o] >> 4) << 8) | ((data[o + 1] >> 4) << 4) | (data[o + 2] >> 4);
+      let entry = hist.get(key);
+      if (!entry) {
+        entry = { count: 0, r: 0, g: 0, b: 0 };
+        hist.set(key, entry);
+      }
+      entry.count++;
+      entry.r += data[o];
+      entry.g += data[o + 1];
+      entry.b += data[o + 2];
+      if (!bestBin || entry.count > bestBin.count) bestBin = entry;
+    }
+
+    const bgR = bestBin ? bestBin.r / bestBin.count : 0;
+    const bgG = bestBin ? bestBin.g / bestBin.count : 0;
+    const bgB = bestBin ? bestBin.b / bestBin.count : 0;
+    const modeCoverage = opaqueBorder ? (bestBin ? bestBin.count / opaqueBorder : 0) : 1;
+
+    // Adaptive border-seeded BFS flood fill (handles transparent, white, black, grey, and solid/gradient colors)
     const bgMask = new Uint8Array(w * h);
-    const isBgPixel = (idx) => {
+    const seedQueue = new Int32Array(w * h);
+    const seedRef = new Int32Array(w * h);
+    let qHead = 0, qTail = 0;
+
+    const globalThresh = modeCoverage > 0.45 ? 58 : 34;
+    const stepThresh = 24;
+
+    const enqueueSeed = (idx) => {
+      if (bgMask[idx]) return;
       const o = idx * 4;
-      if (data[o + 3] < 80) return true;
-      const mx = Math.max(data[o], data[o + 1], data[o + 2]);
-      const mn = Math.min(data[o], data[o + 1], data[o + 2]);
-      return lum[idx] > 0.88 && (mx - mn) < 28;
+      const transparent = data[o + 3] < 80;
+      const distMode = Math.hypot(data[o] - bgR, data[o + 1] - bgG, data[o + 2] - bgB);
+      if (transparent || distMode < 44) {
+        bgMask[idx] = 1;
+        seedRef[idx] = idx;
+        seedQueue[qTail++] = idx;
+      }
     };
 
-    const stack = [];
-    for (let x = 0; x < w; x++) { stack.push(x, 0, x, h - 1); }
-    for (let y = 0; y < h; y++) { stack.push(0, y, w - 1, y); }
-    while (stack.length) {
-      const y = stack.pop(), x = stack.pop();
-      if (x < 0 || y < 0 || x >= w || y >= h) continue;
-      const idx = y * w + x;
-      if (bgMask[idx] || !isBgPixel(idx)) continue;
-      bgMask[idx] = 1;
-      stack.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
+    for (let x = 0; x < w; x++) { enqueueSeed(x); enqueueSeed((h - 1) * w + x); }
+    for (let y = 1; y < h - 1; y++) { enqueueSeed(y * w); enqueueSeed(y * w + (w - 1)); }
+
+    while (qHead < qTail) {
+      const idx = seedQueue[qHead++];
+      const x = idx % w;
+      const y = (idx / w) | 0;
+      const refIdx = seedRef[idx];
+      const ro = refIdx * 4;
+      const co = idx * 4;
+
+      const neighbors = [
+        x > 0 ? idx - 1 : -1,
+        x < w - 1 ? idx + 1 : -1,
+        y > 0 ? idx - w : -1,
+        y < h - 1 ? idx + w : -1
+      ];
+
+      for (let n = 0; n < 4; n++) {
+        const ni = neighbors[n];
+        if (ni < 0 || bgMask[ni]) continue;
+        const no = ni * 4;
+        if (data[no + 3] < 80) {
+          bgMask[ni] = 1;
+          seedRef[ni] = ni;
+          seedQueue[qTail++] = ni;
+          continue;
+        }
+        const seedDist = Math.hypot(data[no] - data[ro], data[no + 1] - data[ro + 1], data[no + 2] - data[ro + 2]);
+        const stepDist = Math.hypot(data[no] - data[co], data[no + 1] - data[co + 1], data[no + 2] - data[co + 2]);
+        if (seedDist < globalThresh && stepDist < stepThresh) {
+          bgMask[ni] = 1;
+          seedRef[ni] = refIdx;
+          seedQueue[qTail++] = ni;
+        }
+      }
+    }
+
+    // Connected-component pruning to drop isolated background speckles
+    const compId = new Int32Array(w * h);
+    const compSizes = [0];
+    const bfsQ = new Int32Array(w * h);
+    let nextComp = 1;
+    let largestCompSize = 0;
+    for (let i = 0; i < w * h; i++) {
+      if (bgMask[i] || compId[i]) continue;
+      let head = 0, tail = 0;
+      compId[i] = nextComp;
+      bfsQ[tail++] = i;
+      while (head < tail) {
+        const ci = bfsQ[head++];
+        const cx = ci % w, cy = (ci / w) | 0;
+        const nbs = [cx > 0 ? ci - 1 : -1, cx < w - 1 ? ci + 1 : -1, cy > 0 ? ci - w : -1, cy < h - 1 ? ci + w : -1];
+        for (let k = 0; k < 4; k++) {
+          const ni = nbs[k];
+          if (ni >= 0 && !bgMask[ni] && !compId[ni]) {
+            compId[ni] = nextComp;
+            bfsQ[tail++] = ni;
+          }
+        }
+      }
+      compSizes[nextComp] = tail;
+      if (tail > largestCompSize) largestCompSize = tail;
+      nextComp++;
+    }
+    if (largestCompSize > 0) {
+      const minKeep = largestCompSize * 0.12;
+      for (let i = 0; i < w * h; i++) {
+        if (!bgMask[i] && compSizes[compId[i]] < minKeep) {
+          bgMask[i] = 1;
+        }
+      }
     }
 
     let fgCount = 0;
     for (let i = 0; i < bgMask.length; i++) if (!bgMask[i]) fgCount++;
+    const bgRemovedRatio = 1 - fgCount / (w * h);
     if (fgCount < w * h * 0.04) bgMask.fill(0);
+    const isClutteredFallback = modeCoverage < 0.35 && bgRemovedRatio < 0.08;
 
     // Sobel edge magnitude & bounding box
     let minX = w, maxX = 0, minY = h, maxY = 0;
@@ -159,6 +265,11 @@
         const e = edge[idx];
         const nx = ((x - minX) / bw) * 2 - 1;
         const ny = ((y - minY) / bh) * 2 - 1;
+        // On cluttered/detailed backgrounds, bias sampling toward center & strong edges
+        if (isClutteredFallback) {
+          const centerDist = Math.hypot(nx * 0.9, ny * 0.85);
+          if (centerDist > 0.95 && e < 0.35) continue;
+        }
         const pt = {
           nx, ny,
           r: data[o], g: data[o + 1], b: data[o + 2],

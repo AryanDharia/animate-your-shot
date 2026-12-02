@@ -13,7 +13,7 @@ updated: 2026-12-02T14:43:16+05:30
 
 ## Last Action
 
-Completed Phase v2-6 (Complete Product Verification): fixed `toastEl`/`errorMessage` bridge in `js/engines/drone-show.js`, verified all 4 engines across 5 image types (`portrait`, `fullbody`, `sketch`, `illustration`, `logo`), 2× repeated style switching without reload, PNG exports, `390x844` mobile layout, `node --check`, and `validate-all.ps1` with `0` console/page errors. (`prefers-reduced-motion` runtime check and physical Safari/iOS device testing remain unverified.)
+Completed regression audit fixes: restored calibration-first eye behavior (`eyes: []` until `C` calibration, persisted per uploaded `Image`) in `js/engines/ascii.js`, and upgraded `js/engines/particles.js` to 4-bit border-histogram mode flood-fill + connected-component pruning + cluttered-backdrop fallback. Verified in browser across dark/colorful backgrounds, ASCII calibration persistence, all 4 engines, and PNG exports (`0` console errors).
 
 ## Next Steps
 
