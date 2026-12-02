@@ -333,6 +333,15 @@
     const maxH = Math.min(h * 0.21, 195);
     const minH = Math.min(h * 0.045, 38);
 
+    // 0. Baked Midnight-Blue Night Sky Gradient (drawn once per resize)
+    const skyGrad = octx.createLinearGradient(0, 0, 0, h);
+    skyGrad.addColorStop(0, '#010206');
+    skyGrad.addColorStop(0.50, '#030712');
+    skyGrad.addColorStop(0.82, '#081022');
+    skyGrad.addColorStop(1, '#101a30');
+    octx.fillStyle = skyGrad;
+    octx.fillRect(0, 0, w, h);
+
     // 1. Subtle distant night cloud wisps (ultra-restrained, natural)
     for (let c = 0; c < 5; c++) {
       const cx = (0.12 + c * 0.2 + (Math.random() - 0.5) * 0.08) * w;
@@ -485,7 +494,10 @@
   function resizeCanvas() {
     state.viewWidth = window.innerWidth;
     state.viewHeight = window.innerHeight;
-    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (state.viewWidth <= 0 || state.viewHeight <= 0) return;
+    state.dpr = window.AYS && window.AYS.getOptimalDPR
+      ? window.AYS.getOptimalDPR()
+      : Math.min(window.devicePixelRatio || 1, 1.5);
 
     canvas.width = Math.max(1, Math.floor(state.viewWidth * state.dpr));
     canvas.height = Math.max(1, Math.floor(state.viewHeight * state.dpr));
@@ -1644,9 +1656,12 @@
    * Returns a cached 32x32 offscreen sprite (soft halo + crisp core) for quantized RGB.
    */
   function getDroneSprite(r, g, b) {
-    const qr = r & 0xFC;
-    const qg = g & 0xFC;
-    const qb = b & 0xFC;
+    // Use 5-bit quantization normally; step down to 4-bit if palette exceeds 512 sprites
+    // so 100% of drones stay on the fast drawImage path without falling back to arc().
+    const mask = state.glowSprites.size < 512 ? 0xF8 : 0xF0;
+    const qr = r & mask;
+    const qg = g & mask;
+    const qb = b & mask;
     const key = (qr << 16) | (qg << 8) | qb;
     let sprite = state.glowSprites.get(key);
     if (sprite) return sprite;
@@ -1686,22 +1701,23 @@
       targetCtx.translate(-w * 0.5, -h * 0.5);
     }
 
-    // 1. Deep Midnight-Blue / Near-Black Night Sky Gradient
-    const skyGrad = targetCtx.createLinearGradient(0, 0, 0, h);
-    skyGrad.addColorStop(0, '#010206');
-    skyGrad.addColorStop(0.50, '#030712');
-    skyGrad.addColorStop(0.82, '#081022');
-    skyGrad.addColorStop(1, '#101a30');
-    targetCtx.fillStyle = skyGrad;
-    targetCtx.fillRect(-20, -20, w + 40, h + 40);
+    // 1 & 4. Baked Night Sky + Photorealistic Multi-Layer City Skyline
+    if (state.skylineCanvas) {
+      targetCtx.drawImage(state.skylineCanvas, 0, 0, w, h);
+    } else {
+      targetCtx.fillStyle = '#030712';
+      targetCtx.fillRect(-20, -20, w + 40, h + 40);
+    }
 
-    // 2. Sparse Distant Stars
+    // 2. Sparse Distant Stars (zero string allocations)
+    targetCtx.fillStyle = '#d7e4fa';
     for (let i = 0; i < state.stars.length; i++) {
       const st = state.stars[i];
       const twinkle = 0.75 + 0.25 * Math.sin(elapsed * st.speed + st.phase);
-      targetCtx.fillStyle = `rgba(215, 228, 250, ${(st.baseAlpha * twinkle).toFixed(3)})`;
+      targetCtx.globalAlpha = st.baseAlpha * twinkle;
       targetCtx.fillRect(st.x, st.y, st.r, st.r);
     }
+    targetCtx.globalAlpha = 1;
 
     // 3. Soft Fireworks Environmental Sky Illumination (behind skyline & drones)
     if (!customSparks) {
@@ -1715,11 +1731,6 @@
         targetCtx.arc(fl.x, fl.y, fl.radius, 0, Math.PI * 2);
         targetCtx.fill();
       }
-    }
-
-    // 4. Photorealistic Multi-Layer City Skyline
-    if (state.skylineCanvas) {
-      targetCtx.drawImage(state.skylineCanvas, 0, 0, w, h);
     }
 
     // 4. Fireworks Rockets & Sparks (with velocity trails, no floating blobs)
@@ -1882,15 +1893,17 @@
   // ============================================================================
   // ANIMATION LOOP (SINGLE RAF, ZERO DUPLICATION)
   // ============================================================================
+  let densityTimer = null;
+
   function frame(now) {
     if (!state.isPlaying) return;
 
     const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000));
     state.lastFrameTime = now;
     const spd = state.reducedMotion ? 0.45 : (cfg.speed || 1);
-    state.elapsed = ((now - state.showStartTime) / 1000) * spd;
+    state.elapsed += dt * spd;
 
-    updateFireworks(dt, state.elapsed);
+    updateFireworks(dt * spd, state.elapsed);
 
     ctx.save();
     ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
@@ -2003,6 +2016,7 @@
   const VALID_MIME = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
 
   function cleanup() {
+    clearTimeout(densityTimer);
     state.isPlaying = false;
     if (state.rafId) {
       cancelAnimationFrame(state.rafId);
@@ -2081,11 +2095,28 @@
       cfg = newCfg;
       if (!state.loadedImage) return;
       if (key === 'density' || key === '__reset__') {
-        state.portraitNormalized = processUploadedImage(state.loadedImage);
-        buildShowDrones();
+        clearTimeout(densityTimer);
+        densityTimer = setTimeout(() => {
+          if (!state.loadedImage || !state.isPlaying) return;
+          state.portraitNormalized = processUploadedImage(state.loadedImage);
+          buildShowDrones();
+        }, 80);
       } else if (key === 'palette' || key === 'showName') {
         buildShowDrones();
       }
+    },
+    pause() {
+      state.isPlaying = false;
+      if (state.rafId) {
+        cancelAnimationFrame(state.rafId);
+        state.rafId = null;
+      }
+    },
+    resume() {
+      if (!state.drones.length || state.isPlaying) return;
+      state.isPlaying = true;
+      state.lastFrameTime = performance.now();
+      state.rafId = requestAnimationFrame(frame);
     },
     setName(nm) {
       state.visitorName = nm || '';

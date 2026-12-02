@@ -83,8 +83,11 @@
 
   function build() {
     if (!canvas || !ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = window.AYS && window.AYS.getOptimalDPR
+      ? window.AYS.getOptimalDPR()
+      : Math.min(window.devicePixelRatio || 1, 1.5);
     const W = window.innerWidth, H = window.innerHeight;
+    if (W <= 0 || H <= 0) return;
     canvas.width = Math.max(1, Math.floor(W * dpr));
     canvas.height = Math.max(1, Math.floor(H * dpr));
     canvas.style.width = W + 'px';
@@ -840,6 +843,18 @@
     },
     replay() {
       startTime = performance.now();
+    },
+    pause() {
+      isActive = false;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    },
+    resume() {
+      if (!cells.length || isActive) return;
+      isActive = true;
+      rafId = requestAnimationFrame(frame);
     },
     exportPng,
     resize() {

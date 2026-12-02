@@ -276,7 +276,10 @@
     if (!canvas || !ctx) return;
     viewW = window.innerWidth;
     viewH = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (viewW <= 0 || viewH <= 0) return;
+    dpr = window.AYS && window.AYS.getOptimalDPR
+      ? window.AYS.getOptimalDPR()
+      : Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.max(1, Math.floor(viewW * dpr));
     canvas.height = Math.max(1, Math.floor(viewH * dpr));
     canvas.style.width = viewW + 'px';
@@ -333,10 +336,11 @@
         const steps = 6;
 
         ctx.strokeStyle = sp.isSecondary ? pal.secondary : pal.primary;
-        ctx.shadowColor = ctx.strokeStyle;
-        ctx.shadowBlur = 8 * glow;
-        ctx.lineWidth = 2.4;
-        ctx.globalAlpha = 0.85 * reveal;
+        ctx.lineCap = 'round';
+
+        // Fast 2-pass glow stroke (avoids expensive per-stroke shadowBlur)
+        ctx.lineWidth = 4.6 * Math.min(1.4, Math.max(0.6, glow));
+        ctx.globalAlpha = 0.24 * reveal;
         ctx.beginPath();
         for (let s = 0; s <= steps; s++) {
           const u = tailU + ((headU - tailU) * s) / steps;
@@ -344,6 +348,10 @@
           if (s === 0) ctx.moveTo(pt.x, pt.y);
           else ctx.lineTo(pt.x, pt.y);
         }
+        ctx.stroke();
+
+        ctx.lineWidth = 2.0;
+        ctx.globalAlpha = 0.88 * reveal;
         ctx.stroke();
 
         // Bright electric spark head
@@ -477,6 +485,19 @@
     },
     replay() {
       elapsed = 0;
+    },
+    pause() {
+      isActive = false;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    },
+    resume() {
+      if (!paths.length || isActive) return;
+      isActive = true;
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(frame);
     },
     exportPng,
     resize,

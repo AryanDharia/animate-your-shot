@@ -326,6 +326,17 @@
       }, 120);
     });
 
+    // Page Visibility API: pause active engine when tab is hidden to save CPU/GPU/battery
+    document.addEventListener('visibilitychange', () => {
+      const eng = window.AYS.StyleManager.getActiveEngine();
+      if (!eng || els.stageScreen.classList.contains('hidden')) return;
+      if (document.hidden) {
+        if (typeof eng.pause === 'function') eng.pause();
+      } else {
+        if (typeof eng.resume === 'function') eng.resume();
+      }
+    });
+
     // URL query params (?photo=&name=&style=)
     const params = new URLSearchParams(window.location.search);
     const qName = params.get('name');

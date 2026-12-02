@@ -22,11 +22,22 @@
   let elapsed = 0;
 
   let samples = [];    // { nx, ny, r, g, b, lum, isEdge }
-  let particles = [];  // { x, y, vx, vy, tx, ty, r, g, b, size, phase, lum }
+  let particles = [];  // { x, y, vx, vy, tx, ty, r, g, b, size, phaseIdx, lum }
   let stars = [];
+  let bgCanvas = null;
   let imgAspect = 1;
   const spriteCache = new Map();
   const SPRITE_CAP = 512;
+
+  // Precomputed 128-step sin/cos LUT to eliminate thousands of trig calls per frame
+  const LUT_SIZE = 128;
+  const SIN_LUT = new Float32Array(LUT_SIZE);
+  const COS_LUT = new Float32Array(LUT_SIZE);
+  for (let i = 0; i < LUT_SIZE; i++) {
+    const a = (i / LUT_SIZE) * Math.PI * 2;
+    SIN_LUT[i] = Math.sin(a);
+    COS_LUT[i] = Math.cos(a);
+  }
 
   const pointer = { x: 0, y: 0, active: false };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -291,10 +302,10 @@
     if (samples.length < 40) throw new Error('Insufficient subject detail');
   }
 
-  function buildParticles(scatter = false) {
+  function buildParticles(scatter = false, clearSprites = false) {
     const isMobile = viewW < 640 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-    const baseCount = isMobile ? 2200 : 3800;
-    const targetCount = clamp(Math.round(baseCount * (cfg.density || 1.0)), 600, 5200);
+    const baseCount = isMobile ? 1600 : 2600;
+    const targetCount = clamp(Math.round(baseCount * (cfg.density || 1.0)), 600, 3600);
     const chosen = samples.slice(0, Math.min(targetCount, samples.length));
 
     const maxW = viewW * 0.78;
@@ -308,7 +319,7 @@
     const cx = viewW * 0.5;
     const cy = viewH * 0.48;
 
-    spriteCache.clear();
+    if (clearSprites) spriteCache.clear();
     const prev = particles;
     particles = new Array(chosen.length);
 
@@ -334,11 +345,25 @@
       particles[i] = {
         x, y, vx, vy, tx, ty,
         r, g, b,
-        size: (s.isEdge ? 2.1 : 1.75) + s.lum * 0.9,
-        phase: Math.random() * Math.PI * 2,
+        size: (s.isEdge ? 2.2 : 1.85) + s.lum * 0.9,
+        phaseIdx: Math.floor(Math.random() * LUT_SIZE),
         lum: s.lum
       };
     }
+  }
+
+  function buildBackground() {
+    if (!bgCanvas) bgCanvas = document.createElement('canvas');
+    bgCanvas.width = Math.max(1, Math.floor(viewW * dpr));
+    bgCanvas.height = Math.max(1, Math.floor(viewH * dpr));
+    const bctx = bgCanvas.getContext('2d', { alpha: false });
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const bg = bctx.createRadialGradient(viewW * 0.5, viewH * 0.45, 20, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.75);
+    bg.addColorStop(0, '#090f24');
+    bg.addColorStop(0.6, '#040712');
+    bg.addColorStop(1, '#02040a');
+    bctx.fillStyle = bg;
+    bctx.fillRect(0, 0, viewW, viewH);
   }
 
   function buildStars() {
@@ -357,13 +382,17 @@
     if (!canvas || !ctx) return;
     viewW = window.innerWidth;
     viewH = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (viewW <= 0 || viewH <= 0) return;
+    dpr = window.AYS && window.AYS.getOptimalDPR
+      ? window.AYS.getOptimalDPR()
+      : Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.max(1, Math.floor(viewW * dpr));
     canvas.height = Math.max(1, Math.floor(viewH * dpr));
     canvas.style.width = viewW + 'px';
     canvas.style.height = viewH + 'px';
+    buildBackground();
     buildStars();
-    if (samples.length) buildParticles(false);
+    if (samples.length) buildParticles(false, false);
   }
 
   function frame(now) {
@@ -377,19 +406,19 @@
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Deep cosmic background
-    const bg = ctx.createRadialGradient(viewW * 0.5, viewH * 0.45, 20, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.75);
-    bg.addColorStop(0, '#090f24');
-    bg.addColorStop(0.6, '#040712');
-    bg.addColorStop(1, '#02040a');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, viewW, viewH);
+    // Blit cached cosmic background
+    if (bgCanvas) {
+      ctx.drawImage(bgCanvas, 0, 0, viewW, viewH);
+    } else {
+      ctx.fillStyle = '#040712';
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
 
-    // Subtle twinkling stars
+    // Subtle twinkling stars (zero string allocations)
+    ctx.fillStyle = '#d2e4ff';
     for (let i = 0; i < stars.length; i++) {
       const st = stars[i];
-      const alpha = st.a * (0.65 + 0.35 * Math.sin(elapsed * st.sp + st.ph));
-      ctx.fillStyle = `rgba(210, 228, 255, ${alpha.toFixed(3)})`;
+      ctx.globalAlpha = st.a * (0.65 + 0.35 * Math.sin(elapsed * st.sp + st.ph));
       ctx.fillRect(st.x, st.y, st.r * 1.5, st.r * 1.5);
     }
 
@@ -399,57 +428,61 @@
     const attract = cfg.cursorMode === 'attract';
     const radius = Math.min(viewW, viewH) * 0.22;
     const radiusSq = radius * radius;
-    const springK = 14.0;
+    const invRadius = 1 / Math.max(1, radius);
+    const springK = 14.0 * dt;
     const damping = Math.pow(0.86, dt * 60);
+    const stepScale = dt * 60 * 0.16;
+    const timeStep = Math.floor(elapsed * 22);
+    const driftAmp = 2.6 * moveAmp;
+    const hasPointer = pointer.active && interactStrength > 0.01;
+    const pxPtr = pointer.x;
+    const pyPtr = pointer.y;
+    const forceBase = 950 * interactStrength * dt;
 
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.86;
 
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
 
-      // Gentle orbital drift around home target
-      const ox = Math.sin(elapsed * 1.15 + p.phase) * 2.6 * moveAmp;
-      const oy = Math.cos(elapsed * 0.95 + p.phase * 1.3) * 2.6 * moveAmp;
-      const hx = p.tx + ox;
-      const hy = p.ty + oy;
+      // Gentle orbital drift via precomputed LUT
+      const lutIdx = (p.phaseIdx + timeStep) & 127;
+      const hx = p.tx + SIN_LUT[lutIdx] * driftAmp;
+      const hy = p.ty + COS_LUT[lutIdx] * driftAmp;
 
       // Spring pull back to home
-      p.vx += (hx - p.x) * springK * dt;
-      p.vy += (hy - p.y) * springK * dt;
+      p.vx += (hx - p.x) * springK;
+      p.vy += (hy - p.y) * springK;
 
       // Cursor attraction / repulsion
-      if (pointer.active && interactStrength > 0.01) {
-        const dx = p.x - pointer.x;
-        const dy = p.y - pointer.y;
+      if (hasPointer) {
+        const dx = p.x - pxPtr;
+        const dy = p.y - pyPtr;
         const d2 = dx * dx + dy * dy;
         if (d2 < radiusSq && d2 > 1) {
           const d = Math.sqrt(d2);
-          const falloff = 1 - d / radius;
-          const force = falloff * falloff * 950 * interactStrength * dt;
+          const falloff = 1 - d * invRadius;
+          const force = (falloff * falloff * forceBase) / d;
           if (attract) {
-            // Pull inward + slight swirl
-            p.vx -= (dx / d) * force * 0.8 + (dy / d) * force * 0.35;
-            p.vy -= (dy / d) * force * 0.8 - (dx / d) * force * 0.35;
+            p.vx -= dx * force * 0.8 + dy * force * 0.35;
+            p.vy -= dy * force * 0.8 - dx * force * 0.35;
           } else {
-            p.vx += (dx / d) * force;
-            p.vy += (dy / d) * force;
+            p.vx += dx * force;
+            p.vy += dy * force;
           }
         }
       }
 
       p.vx *= damping;
       p.vy *= damping;
-      p.x += p.vx * dt * 60 * 0.16;
-      p.y += p.vy * dt * 60 * 0.16;
+      p.x += p.vx * stepScale;
+      p.y += p.vy * stepScale;
 
       const sp = getSprite(p.r, p.g, p.b);
       const drawSize = p.size * pSizeScale * 3.4;
       const half = drawSize * 0.5;
       if (sp) {
-        ctx.globalAlpha = 0.82;
         ctx.drawImage(sp, p.x - half, p.y - half, drawSize, drawSize);
       } else {
-        ctx.globalAlpha = 0.85;
         ctx.fillStyle = `rgb(${p.r},${p.g},${p.b})`;
         ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
       }
@@ -524,6 +557,11 @@
     samples = [];
     stars = [];
     spriteCache.clear();
+    if (bgCanvas) {
+      bgCanvas.width = 0;
+      bgCanvas.height = 0;
+      bgCanvas = null;
+    }
   }
 
   window.AYS.StyleManager.registerEngine({
@@ -592,12 +630,25 @@
     updateConfig(newCfg, key) {
       cfg = newCfg;
       if (key === 'density' || key === 'palette' || key === '__reset__') {
-        buildParticles(false);
+        buildParticles(false, key === 'palette' || key === '__reset__');
       }
+    },
+    pause() {
+      isActive = false;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    },
+    resume() {
+      if (!particles.length || isActive) return;
+      isActive = true;
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(frame);
     },
     replay() {
       elapsed = 0;
-      buildParticles(true);
+      buildParticles(true, false);
     },
     exportPng,
     resize,

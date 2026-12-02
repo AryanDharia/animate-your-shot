@@ -7,6 +7,20 @@
 
   window.AYS = window.AYS || {};
 
+  /**
+   * Adaptive DPR cap to prevent 4K/Retina fill-rate bottlenecks on large or low-core screens.
+   */
+  window.AYS.getOptimalDPR = function getOptimalDPR() {
+    const raw = window.devicePixelRatio || 1;
+    const cores = navigator.hardwareConcurrency || 4;
+    const isLarge = window.innerWidth >= 1280 || window.innerHeight >= 900;
+    const isMobile = window.innerWidth < 640;
+    if (cores <= 4 || isLarge || isMobile) {
+      return Math.min(raw, 1.5);
+    }
+    return Math.min(raw, 1.75);
+  };
+
   const registry = new Map();
   const configs = new Map();
 
