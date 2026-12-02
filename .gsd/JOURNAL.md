@@ -6,6 +6,18 @@
 
 ## Sessions
 
+## Session: 2026-12-02 14:06 — Phase 1 Complete
+
+### Objective
+Execute Phase 1 baseline verification and risk assessment without modifying website files.
+
+### Accomplished
+- ✅ Verified `node --check drone-show.js` (exit `0`).
+- ✅ Verified live browser baseline via `http://127.0.0.1:8765/?debug=1` (`test-logo.png`, `test-sketch.png`, controls, PNG export, `390x844` mobile layout, `0` console/page errors).
+- ✅ Documented `.gsd/phases/1/1-PLAN.md`, `1-SUMMARY.md`, and `1-VERIFICATION.md`.
+
+---
+
 ## Session: 2026-12-02 14:00
 
 ### Objective

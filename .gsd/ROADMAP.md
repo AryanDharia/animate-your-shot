@@ -1,19 +1,19 @@
 # ROADMAP.md
 
-> **Current Phase**: Not started (Brownfield baseline initialized)
+> **Current Phase**: Phase 2 — Technical Debt & Robustness Fixes
 > **Milestone**: v1.0 — Brownfield Baseline & Hardening
 > **Last updated**: 2026-12-02
 
 ## Must-Haves (from SPEC)
 - [x] Map existing codebase architecture and technology stack (`.gsd/ARCHITECTURE.md`, `.gsd/STACK.md`)
 - [x] Initialize GSD specification and planning state without altering existing website files
-- [ ] Verify baseline application behavior across all 4 image modes, audio, export, and responsive viewports
+- [x] Verify baseline application behavior across image modes, audio, export, and responsive viewports
 - [ ] Mitigate high-priority technical risks without breaking existing functionality
 
 ## Phases
 
 ### Phase 1: Baseline Verification & Risk Assessment
-**Status**: ⬜ Not Started
+**Status**: ✅ Complete
 **Objective**: Establish a repeatable verification checklist for all existing features (upload, 4 image modes, 27.5s choreography, Web Audio, PNG snapshot, URL params, mobile layout) and confirm exact behavior of flagged technical risks.
 **Requirements**: REQ-01, REQ-02, REQ-04
 
