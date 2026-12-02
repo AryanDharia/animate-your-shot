@@ -25,3 +25,15 @@ temp/
 
 # Dependencies (none required for static site, guarded just in case)
 node_modules/
+
+# Local Antigravity, GSD, and internal development tooling (preserved locally)
+.agent/
+.agents/
+.gemini/
+.gsd/
+adapters/
+docs/
+scripts/
+GSD-STYLE.md
+PROJECT_RULES.md
+model_capabilities.yaml
