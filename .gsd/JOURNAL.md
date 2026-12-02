@@ -6,6 +6,17 @@
 
 ## Sessions
 
+## Session: 2026-12-02 14:24 — v2.0 Transformation Started
+
+### Objective
+Transform Drone-shot into **Animate Your Shot** across 6 phases (Foundation, Drone Show, Living ASCII, Particle Universe, Neon Pulse, Complete Verification).
+
+### Accomplished
+- ✅ Inspected `animated-ASCII-portrait-main` (`animated-ascii.js`, `portrait.js`, `index.html`, `style.css`).
+- ✅ Updated `.gsd/SPEC.md`, `.gsd/ROADMAP.md`, and `.gsd/STATE.md` for Milestone v2.0 while preserving v1.0 history.
+
+---
+
 ## Session: 2026-12-02 14:18 — Final Cleanup & Verification Pass
 
 ### Objective

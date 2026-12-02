@@ -1,212 +1,253 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Drone Show Portrait</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Animate Your Shot — One photo. Endless ways to animate.</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Full-screen Drone Show Canvas -->
-  <canvas id="showCanvas" aria-label="Drone light show animation"></canvas>
-
   <!-- Global Drag & Drop Overlay -->
   <div id="globalDropOverlay" class="drop-overlay hidden" aria-hidden="true">
-    <div class="drop-overlay-box">
-      <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="17 8 12 3 7 8"/>
-        <line x1="12" y1="3" x2="12" y2="15"/>
-      </svg>
-      <p>Drop your portrait anywhere</p>
-      <span>JPG, PNG, or WebP &bull; Processed 100% locally</span>
+    <div class="drop-overlay-inner">
+      <div class="drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M24 32V12M24 12l-8 8M24 12l8 8" />
+          <path d="M8 32v4a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4v-4" />
+        </svg>
+      </div>
+      <p class="drop-title">Drop your photo anywhere</p>
+      <p class="drop-sub">JPG, JPEG, PNG or WebP · 100% local processing</p>
     </div>
   </div>
 
-  <!-- Welcome / Upload Screen -->
-  <main id="welcomeScreen" class="welcome-screen">
-    <div class="welcome-card">
-      <header class="welcome-header">
-        <div class="logo-mark" aria-hidden="true">
-          <span class="drone-dot"></span>
-          <span class="drone-dot"></span>
-          <span class="drone-dot"></span>
+  <!-- Homepage / Gallery View -->
+  <main id="homeScreen" class="home-screen">
+    <div class="bg-ambient" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <div class="brand-text">
+          <span class="brand-name">ANIMATE YOUR SHOT</span>
+          <span class="brand-tagline">One photo. Endless ways to animate.</span>
         </div>
-        <h1>Drone Show Portrait</h1>
-        <p class="subtitle">Turn your photo into a spectacular drone light show.</p>
-      </header>
-
-      <div class="privacy-banner">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-        </svg>
-        <span>Your photo stays on your device. Nothing gets uploaded to a server.</span>
       </div>
+      <div class="privacy-pill" title="All image processing runs locally in your browser">
+        <span class="privacy-dot" aria-hidden="true"></span>
+        <span>100% Local · No Cloud Uploads</span>
+      </div>
+    </header>
 
-      <!-- Hidden File Input -->
-      <input
-        type="file"
-        id="fileInput"
-        accept="image/jpeg,image/jpg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-        hidden
-      >
+    <section class="hero">
+      <h1 class="hero-title">Your photo. <span class="hero-accent">Reimagined.</span></h1>
+      <p class="hero-subtitle">Turn ordinary pictures into extraordinary visual experiences. Upload one photograph and explore four interactive animation engines in real time.</p>
+    </section>
 
-      <!-- Drag-and-Drop Upload Area -->
-      <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-label="Upload portrait photo by clicking or dragging and dropping">
-        <div id="uploadPrompt" class="upload-prompt">
-          <div class="upload-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="3" ry="3"/>
-              <circle cx="8.5" cy="8.5" r="1.5"/>
-              <polyline points="21 15 16 10 5 21"/>
-            </svg>
+    <!-- Central Unified Upload Card -->
+    <section class="upload-section" aria-label="Upload Photo">
+      <div class="upload-card">
+        <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-label="Upload a photo by clicking or dragging">
+          <input id="fileInput" type="file" accept="image/jpeg,image/jpg,image/png,image/webp" hidden />
+
+          <div id="uploadPrompt" class="upload-prompt">
+            <div class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="4" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <path d="M21 15l-5-5L5 21" />
+              </svg>
+            </div>
+            <div class="upload-copy">
+              <p class="upload-cta"><strong>Choose a photo</strong> or drag &amp; drop here</p>
+              <p class="upload-hint">Portraits, full-body shots, sketches, illustrations or logos · JPG, PNG, WebP (up to 20 MB)</p>
+            </div>
           </div>
-          <p class="drop-text">Drag &amp; drop your portrait here</p>
-          <p class="drop-subtext">Supports JPG, JPEG, PNG, and WebP</p>
-          <button type="button" id="choosePhotoBtn" class="btn-choose">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="17 8 12 3 7 8"/>
-              <line x1="12" y1="3" x2="12" y2="15"/>
+
+          <div id="previewContainer" class="preview-container hidden">
+            <img id="previewImage" alt="Uploaded photo preview" />
+            <div class="preview-meta">
+              <span class="preview-badge">Photo Ready</span>
+              <span id="previewFileName" class="preview-filename"></span>
+              <span id="previewDimensions" class="preview-dims"></span>
+            </div>
+            <div class="preview-actions">
+              <button id="changePhotoBtn" type="button" class="btn-secondary btn-sm">Change Photo</button>
+              <button id="removePhotoBtn" type="button" class="btn-ghost btn-sm">Remove</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="upload-options">
+          <div class="input-group">
+            <label for="nameInput">Optional Caption / Name <span class="opt-note">(for Drone Show sky lettering)</span></label>
+            <input id="nameInput" type="text" maxlength="24" placeholder="e.g., ALEX, TEAM NOVA, 2026" autocomplete="off" />
+          </div>
+          <button id="launchFlagshipBtn" type="button" class="btn-primary" disabled>
+            <span>Launch Drone Show</span>
+            <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16" aria-hidden="true">
+              <path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.638L10.23 5.29a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.158-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd" />
             </svg>
-            Choose Your Photo
           </button>
         </div>
 
-        <!-- Selected Photo Preview -->
-        <div id="previewContainer" class="preview-container hidden">
-          <div class="preview-thumb-wrap">
-            <img id="previewImage" src="" alt="Selected portrait preview">
-          </div>
-          <div class="preview-meta">
-            <span class="preview-badge">Photo Ready</span>
-            <p id="previewFileName" class="preview-filename"></p>
-            <p id="previewNameDisplay" class="preview-name-display hidden"></p>
-            <button type="button" id="changePhotoBtn" class="btn-change-photo">Change Photo</button>
-          </div>
+        <p id="errorMessage" class="error-message hidden" role="alert"></p>
+      </div>
+    </section>
+
+    <!-- Visual Style Gallery -->
+    <section class="gallery-section" aria-label="Animation Styles">
+      <div class="section-head">
+        <h2>Choose Your Animation Engine</h2>
+        <p id="galleryPrompt">Upload a photo above, then click any style to bring it to life.</p>
+      </div>
+
+      <div id="styleGallery" class="style-grid">
+        <!-- Populated dynamically by js/style-manager.js -->
+      </div>
+
+      <div class="upcoming-wrap">
+        <div class="upcoming-head">
+          <span class="upcoming-label">Coming Soon to the Playground</span>
+        </div>
+        <div id="upcomingGallery" class="upcoming-grid">
+          <!-- Populated dynamically by js/style-manager.js -->
         </div>
       </div>
+    </section>
 
-      <!-- Error Message -->
-      <div id="errorMessage" class="error-message hidden" role="alert"></div>
+    <footer class="site-footer">
+      <p>Animate Your Shot · Runs 100% locally in your browser · Your photos never leave your device.</p>
+    </footer>
+  </main>
 
-      <!-- Name Input -->
-      <div class="input-group">
-        <label for="nameInput">Your Name <span class="optional-tag">(displayed in drone lettering)</span></label>
-        <input
-          type="text"
-          id="nameInput"
-          maxlength="24"
-          placeholder="Enter your name"
-          autocomplete="name"
-        >
-      </div>
+  <!-- Full-Screen Animation Stage -->
+  <section id="stageScreen" class="stage-screen hidden" aria-label="Animation Stage">
+    <canvas id="stageCanvas"></canvas>
 
-      <!-- Generate Button -->
-      <button type="button" id="generateBtn" class="btn-generate" disabled>
-        <span>Generate Drone Show</span>
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polygon points="5 3 19 12 5 21 5 3"/>
+    <!-- Top-Left Style Switcher Pills -->
+    <nav id="stageSwitcher" class="stage-switcher" aria-label="Switch animation style">
+      <!-- Populated dynamically by js/style-manager.js -->
+    </nav>
+
+    <!-- Top-Right Stage Actions -->
+    <div class="stage-top-right">
+      <button id="btnCustomize" type="button" class="stage-pill-btn" aria-expanded="false" aria-controls="customDrawer" title="Customize style settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true">
+          <path d="M12 3v3m0 12v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M3 12h3m12 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span>Customize</span>
+      </button>
+      <button id="btnExit" type="button" class="exit-btn" title="Exit to gallery (Esc)" aria-label="Exit animation">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6L6 18M6 6l12 12" />
         </svg>
       </button>
     </div>
-  </main>
 
-  <!-- Processing / Loading Overlay -->
-  <div id="loadingOverlay" class="loading-overlay hidden" role="status" aria-live="polite">
-    <div class="loading-box">
-      <div class="spinner" aria-hidden="true"></div>
-      <p id="loadingText">Analyzing portrait &amp; calibrating drones&hellip;</p>
+    <!-- Customization Drawer -->
+    <aside id="customDrawer" class="custom-drawer hidden" aria-label="Style Customization">
+      <div class="drawer-header">
+        <h3 id="drawerTitle">Style Settings</h3>
+        <button id="btnResetConfig" type="button" class="btn-text">Reset</button>
+      </div>
+      <div id="drawerControls" class="drawer-controls">
+        <!-- Populated dynamically from active engine controls schema -->
+      </div>
+    </aside>
+
+    <!-- Bottom Shared Control Bar -->
+    <div id="controlBar" class="control-bar" role="toolbar" aria-label="Animation Controls">
+      <button id="btnGallery" type="button" class="ctrl-btn" data-tooltip="Back to Gallery (Esc)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+        <span>Gallery</span>
+      </button>
+
+      <button id="btnChangePhoto" type="button" class="ctrl-btn" data-tooltip="Change Photo (U)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <path d="M21 15l-5-5L5 21" />
+        </svg>
+        <span>Photo</span>
+      </button>
+
+      <button id="btnName" type="button" class="ctrl-btn hidden" data-tooltip="Edit Name (N)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+        </svg>
+        <span>Name</span>
+      </button>
+
+      <button id="btnReplay" type="button" class="ctrl-btn" data-tooltip="Replay (R)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span>Replay</span>
+      </button>
+
+      <button id="btnSave" type="button" class="ctrl-btn" data-tooltip="Save PNG (S)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        <span>Export</span>
+      </button>
+
+      <button id="btnSound" type="button" class="ctrl-btn muted hidden" data-tooltip="Toggle Sound (M)" aria-pressed="false">
+        <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+        <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <line x1="23" y1="9" x2="17" y2="15" />
+          <line x1="17" y1="9" x2="23" y2="15" />
+        </svg>
+        <span id="soundLabel">Sound</span>
+      </button>
     </div>
+  </section>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay hidden" role="status" aria-live="polite">
+    <div class="spinner"></div>
+    <p id="loadingText">Preparing animation engine…</p>
   </div>
 
-  <!-- Name Edit Modal (from Animation Screen) -->
-  <div id="nameModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
+  <!-- Name Edit Modal (Drone Show) -->
+  <div id="nameModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
     <div class="modal-card">
-      <h2 id="nameModalTitle">Change Displayed Name</h2>
-      <p class="modal-sub">Update the name formed by drones beneath your portrait.</p>
-      <input
-        type="text"
-        id="modalNameInput"
-        maxlength="24"
-        placeholder="Enter your name"
-      >
+      <h2 id="nameModalTitle">Update Sky Caption</h2>
+      <p>Enter a name or short phrase to display in the drone formation (leave blank for portrait only).</p>
+      <input id="modalNameInput" type="text" maxlength="24" placeholder="Enter name (max 24 chars)" autocomplete="off" />
       <div class="modal-actions">
-        <button type="button" id="cancelNameBtn" class="btn-modal-secondary">Cancel</button>
-        <button type="button" id="applyNameBtn" class="btn-modal-primary">Apply Name</button>
+        <button id="cancelNameBtn" type="button" class="btn-secondary">Cancel</button>
+        <button id="applyNameBtn" type="button" class="btn-primary">Apply</button>
       </div>
     </div>
   </div>
 
-  <!-- Top-Right Exit Button (always visible during show) -->
-  <button
-    type="button"
-    id="btnExit"
-    class="exit-btn hidden"
-    data-tooltip="Exit Drone Show"
-    aria-label="Exit Drone Show"
-  >
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <line x1="18" y1="6" x2="6" y2="18"/>
-      <line x1="6" y1="6" x2="18" y2="18"/>
-    </svg>
-  </button>
-
-  <!-- Floating Glass Control Bar -->
-  <nav id="controlBar" class="control-bar hidden" aria-label="Drone show controls">
-    <button type="button" id="btnPhoto" class="ctrl-btn" data-tooltip="Upload Photo (U)" aria-label="Upload or change photo (Shortcut: U)">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-        <circle cx="8.5" cy="8.5" r="1.5"/>
-        <polyline points="21 15 16 10 5 21"/>
-      </svg>
-      <span>Photo</span>
-    </button>
-
-    <button type="button" id="btnName" class="ctrl-btn" data-tooltip="Change Name (N)" aria-label="Change displayed name (Shortcut: N)">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 20h9"/>
-        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-      </svg>
-      <span>Name</span>
-    </button>
-
-    <button type="button" id="btnReplay" class="ctrl-btn" data-tooltip="Replay Show (R)" aria-label="Replay animation (Shortcut: R)">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="1 4 1 10 7 10"/>
-        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
-      </svg>
-      <span>Replay</span>
-    </button>
-
-    <button type="button" id="btnSave" class="ctrl-btn" data-tooltip="Save PNG (S)" aria-label="Save drone show image (Shortcut: S)">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="7 10 12 15 17 10"/>
-        <line x1="12" y1="15" x2="12" y2="3"/>
-      </svg>
-      <span>Save</span>
-    </button>
-
-    <button type="button" id="btnSound" class="ctrl-btn" data-tooltip="Toggle Sound (M)" aria-label="Toggle fireworks sound (Shortcut: M)" aria-pressed="true">
-      <svg id="iconSoundOn" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-      </svg>
-      <svg id="iconSoundOff" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-        <line x1="23" y1="9" x2="17" y2="15"/>
-        <line x1="17" y1="9" x2="23" y2="15"/>
-      </svg>
-      <span id="soundLabel">Sound</span>
-    </button>
-  </nav>
-
-  <!-- Toast Notification (for Save confirmation, etc.) -->
+  <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="drone-show.js"></script>
+  <!-- Modular Application Scripts -->
+  <script src="js/upload.js"></script>
+  <script src="js/style-manager.js"></script>
+  <script src="js/engines/drone-show.js"></script>
+  <script src="js/engines/ascii.js"></script>
+  <script src="js/engines/particles.js"></script>
+  <script src="js/engines/neon.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

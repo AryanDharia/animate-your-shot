@@ -1,33 +1,25 @@
-# SPEC.md — Project Specification
+# SPEC.md — Project Specification (v2.0: Animate Your Shot)
 
 > **Status**: `FINALIZED`
-> **Project Type**: Brownfield (existing working web application)
+> **Project**: Animate Your Shot (evolved from Drone Show Portrait v1.0)
+> **Tagline**: *One photo. Endless ways to animate.*
 > **Last updated**: 2026-12-02
 
 ## Vision
-**Drone Show Portrait** (`Drone-shot`) is a zero-dependency, 100% client-side creative web application that transforms any user-supplied image (human portrait, pencil sketch, logo, or object) and optional visitor name into an animated 27.5-second looping 3D drone light show rendered on a full-screen HTML5 2D `<canvas>` over a procedural night sky, multi-layer city skyline, and synchronized Web Audio fireworks.
+**Animate Your Shot** (*"Your photo. Reimagined. Turn ordinary pictures into extraordinary visual experiences."*) is a zero-dependency, 100% client-side interactive photo-to-animation playground. Visitors upload one photograph once and explore multiple distinct animated visual engines—starting with **Drone Show** (flagship), **Living ASCII** (integrated from `animated-ASCII-portrait-main`), **Particle Universe**, and **Neon Pulse**—with live customization, seamless style switching without page reload, and PNG export.
 
 ## Goals
-1. **Preserve Existing Functionality:** Maintain 100% compatibility with all current user-facing features—4-mode image processing (`sketch`, `logo`, `human`, `object`), 27.5s 7-phase choreography, procedural skyline, Web Audio fireworks synthesizer, PNG snapshot export, keyboard shortcuts, and URL query parameters (`?photo=`, `?name=`, `?debug=1`).
-2. **Mitigate Known Technical Risks:** Address identified technical debt (unused `state.glowSprites`, CORS error handling on `?photo=`, non-deterministic `sketchCandidates.sort()`, and `bgMask` step nuances) safely without regressions.
-3. **Establish Structured Evolution:** Provide a clean GSD planning and verification baseline so future performance improvements, cross-browser hardening, and new creative features can be planned and verified incrementally.
-
-## Non-Goals (Out of Scope)
-- Introducing a backend server, database, or external API dependencies.
-- Rewriting the application into a heavy frontend framework or adding a mandatory build/bundler pipeline unless explicitly approved later.
-- Breaking direct `file://` or static file hosting compatibility.
-
-## Users
-- **Creators & Visitors:** Users who upload or drag-and-drop a photo, sketch, or logo, optionally enter a name (up to 24 characters), watch the animated drone light show, toggle sound, and export a PNG snapshot.
-- **Maintainers / Developers:** Contributors using GSD workflows (`/map`, `/plan`, `/execute`, `/verify`) to safely inspect, optimize, and extend the codebase.
+1. **Product Foundation & Branding:** Deliver a deep-midnight cinematic homepage with hero section, unified photo upload, visual style gallery (4 active + 6 upcoming styles), and clean engine lifecycle/registration architecture (`js/app.js`, `js/upload.js`, `js/style-manager.js`).
+2. **Preserve Both Original Engines:**
+   - Integrate **Drone Show** (`js/engines/drone-show.js`) preserving all formation, image classification, globe, fireworks, Web Audio, name formation, replay, and PNG export capabilities.
+   - Integrate **Living ASCII** (`js/engines/ascii.js`) preserving character rendering, breathing, hair sway, eye blinking, cursor-following eyes, ripples, dark/paper themes, reveal, calibration, and PNG export.
+3. **Build Two New Interactive Engines:**
+   - **Particle Universe** (`js/engines/particles.js`): Interactive particle portrait with cursor attraction/repulsion, click-to-explode, smooth reassembly, color palettes, and density/size/movement/interaction controls.
+   - **Neon Pulse** (`js/engines/neon.js`): Edge/contour-traced neon outline portrait with animated electric pulses, moving contour light, subtle glow, palettes, and glow/density/speed controls.
+4. **Future-Ready Engine Registry:** Support clean registration of future styles (*Halftone Motion*, *Glitch Reality*, *Constellation*, *Hologram*, *Pixel Universe*, *Living Sketch*) without rewriting the shared app.
+5. **Strict Resource Cleanup & Privacy:** Zero backend, zero external APIs, local-only processing, and deterministic cleanup of `requestAnimationFrame` loops, event listeners, audio nodes, and temporary canvases when switching styles.
 
 ## Constraints
-- **Zero Dependencies:** Pure HTML5 ([index.html](file:///c:/Users/DELL/Documents/New%20project/Drone-shot/index.html)), CSS3 ([style.css](file:///c:/Users/DELL/Documents/New%20project/Drone-shot/style.css)), and vanilla ES2020+ JavaScript ([drone-show.js](file:///c:/Users/DELL/Documents/New%20project/Drone-shot/drone-show.js)).
-- **Client-Side Only:** All image analysis, 3D projection, animation, audio synthesis, and PNG export execute locally in the browser.
-- **Performance Budget:** Smooth 60fps animation with up to `1,900–3,200` drones across desktop and mobile (`perfTier`) viewports.
-- **Brownfield Preservation:** Existing UI, controls, and visual choreography must remain intact unless a phase explicitly plans a change.
-
-## Success Criteria
-- [ ] Existing website (`index.html`, `style.css`, `drone-show.js`) continues to load and run with all current features intact.
-- [ ] Known technical risks in `.gsd/ARCHITECTURE.md` are tracked, prioritized, and verified when addressed.
-- [ ] Future changes follow `/plan` → `/execute` → `/verify` with empirical verification before completion.
+- **Zero Dependencies:** Pure HTML5, CSS3, Vanilla ES2020+ JavaScript, Canvas 2D, Web Audio API. No framework, no bundler, no backend.
+- **Original ASCII Repo Untouched:** `C:\Users\DELL\Documents\New project\animated-ASCII-portrait-main` must remain unmodified.
+- **Accessibility & Performance:** `prefers-reduced-motion` support, adaptive `perfTier`, responsive desktop and mobile layouts.
