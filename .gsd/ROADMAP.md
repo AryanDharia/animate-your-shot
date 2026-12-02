@@ -1,0 +1,33 @@
+# ROADMAP.md
+
+> **Current Phase**: Not started (Brownfield baseline initialized)
+> **Milestone**: v1.0 — Brownfield Baseline & Hardening
+> **Last updated**: 2026-12-02
+
+## Must-Haves (from SPEC)
+- [x] Map existing codebase architecture and technology stack (`.gsd/ARCHITECTURE.md`, `.gsd/STACK.md`)
+- [x] Initialize GSD specification and planning state without altering existing website files
+- [ ] Verify baseline application behavior across all 4 image modes, audio, export, and responsive viewports
+- [ ] Mitigate high-priority technical risks without breaking existing functionality
+
+## Phases
+
+### Phase 1: Baseline Verification & Risk Assessment
+**Status**: ⬜ Not Started
+**Objective**: Establish a repeatable verification checklist for all existing features (upload, 4 image modes, 27.5s choreography, Web Audio, PNG snapshot, URL params, mobile layout) and confirm exact behavior of flagged technical risks.
+**Requirements**: REQ-01, REQ-02, REQ-04
+
+### Phase 2: Technical Debt & Robustness Fixes
+**Status**: ⬜ Not Started
+**Objective**: Safely address identified risks: graceful CORS error messaging for `?photo=`, deterministic `sketchCandidates` sorting, and `bgMask` contour check review.
+**Requirements**: REQ-03
+
+### Phase 3: Rendering Performance Optimization
+**Status**: ⬜ Not Started
+**Objective**: Evaluate and implement glow sprite caching (leveraging or cleaning up `state.glowSprites`) to reduce per-frame `ctx.arc()` overhead at 3,200 drones while maintaining visual parity.
+**Requirements**: REQ-05
+
+### Phase 4: Future Creative Enhancements (Scope TBD)
+**Status**: ⬜ Not Started
+**Objective**: Plan and build user-requested creative or UX enhancements on top of the verified, hardened baseline.
+**Requirements**: TBD via `/discuss-phase 4`
