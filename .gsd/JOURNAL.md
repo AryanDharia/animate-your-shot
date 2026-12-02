@@ -6,6 +6,18 @@
 
 ## Sessions
 
+## Session: 2026-12-02 14:18 — Final Cleanup & Verification Pass
+
+### Objective
+Fix `#debugStrip` mobile overlap at `390x844` without changing production UI, and re-run full syntax, GSD, and browser regression checks before Phase 4.
+
+### Accomplished
+- ✅ Updated `#debugStrip` in `drone-show.js:1217` with `flex-wrap:wrap;max-width:calc(100vw - 72px);box-sizing:border-box;` so all 6 debug panels wrap cleanly without overlapping `#btnExit` or `#controlBar`.
+- ✅ Passed `node --check drone-show.js` and `scripts/validate-all.ps1` (`0` errors).
+- ✅ Passed full browser regression on `http://127.0.0.1:8766/?debug=1`: logo & sketch uploads, animations, PNG exports (`502,965` and `371,488` bytes), and `390x844` mobile layout (`#debugStrip.right = 330.40px < #btnExit.left = 338.40px`, `0` console/page errors).
+
+---
+
 ## Session: 2026-12-02 14:13 — Phase 3 Complete & Phase 4 Proposal Ready
 
 ### Objective

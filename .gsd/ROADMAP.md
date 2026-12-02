@@ -1,7 +1,7 @@
 # ROADMAP.md
 
 > **Current Phase**: Phase 4 — Future Creative Enhancements (Proposal Ready, Awaiting Scope Approval)
-> **Milestone**: v1.0 — Brownfield Baseline & Hardening
+> **Milestone**: v1.0 — Brownfield Baseline & Hardening (Cleanup Verified)
 > **Last updated**: 2026-12-02
 
 ## Must-Haves (from SPEC)

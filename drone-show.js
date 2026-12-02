@@ -1214,7 +1214,7 @@
     if (!strip) {
       strip = document.createElement('div');
       strip.id = 'debugStrip';
-      strip.style.cssText = 'position:fixed;top:12px;left:12px;max-width:calc(100vw - 72px);overflow-x:auto;z-index:90;display:flex;gap:6px;padding:6px;background:rgba(4,8,18,0.85);border:1px solid rgba(255,255,255,0.2);border-radius:10px;pointer-events:none;';
+      strip.style.cssText = 'position:fixed;top:12px;left:12px;max-width:calc(100vw - 72px);box-sizing:border-box;z-index:90;display:flex;flex-wrap:wrap;gap:6px;padding:6px;background:rgba(4,8,18,0.85);border:1px solid rgba(255,255,255,0.2);border-radius:10px;pointer-events:none;';
       document.body.appendChild(strip);
     }
     strip.innerHTML = '';

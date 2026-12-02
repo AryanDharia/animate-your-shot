@@ -11,7 +11,7 @@
 - [x] Replace non-deterministic `Math.random()` inside `sketchCandidates.sort()` comparator (`drone-show.js:1159`) with precomputed jitter key `low` — 2026-12-02 ✓ 2026-12-02
 - [x] Review `bgMask` `p ± 3` offset in outer-contour check (`drone-show.js:1137`) — confirmed intentional 3px band `low` — 2026-12-02 ✓ 2026-12-02
 - [ ] Create browser verification checklist (Safari/iOS `toBlob` download, `StereoPannerNode`, mobile FPS) `medium` — 2026-12-02
-- [ ] Fix `#debugStrip` (`?debug=1` only) mobile overflow/overlap with `#btnExit` on `390px` viewports `low` — 2026-12-02
+- [x] Fix `#debugStrip` (`?debug=1` only) mobile overflow/overlap with `#btnExit` on `390px` viewports `low` — 2026-12-02 ✓ 2026-12-02
 
 ---
 

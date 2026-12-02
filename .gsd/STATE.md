@@ -13,7 +13,7 @@ updated: 2026-12-02T14:00:15+05:30
 
 ## Last Action
 
-Completed Phase 3 (Rendering Performance Optimization): implemented quantized offscreen glow sprite cache (`getDroneSprite` via `state.glowSprites`), verified 15.61x JS loop speedup in Node micro-benchmark and live browser rendering (`phase3-opt-drone-show.png`, `0` console errors). Prepared Phase 4 creative enhancement proposal.
+Completed cleanup pass: fixed `#debugStrip` (`?debug=1` only) mobile wrapping (`flex-wrap:wrap;max-width:calc(100vw - 72px);box-sizing:border-box;`), verified `0` overlap at `390x844` (`8.00px` gap to `#btnExit`, `559.40px` gap to `#controlBar`), verified desktop/mobile logo & sketch processing and PNG exports with `0` console errors, and passed `node --check` + `validate-all.ps1`.
 
 ## Next Steps
 
