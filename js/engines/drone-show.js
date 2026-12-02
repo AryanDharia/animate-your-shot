@@ -750,15 +750,55 @@
       const seedG = new Uint8Array(totalPx);
       const seedB = new Uint8Array(totalPx);
 
+      // Determine dominant border background color via 4-bit histogram so subjects
+      // touching the bottom/side edges (e.g., shirts, torsos, logos) are never seeded as background.
+      const borderHist = new Map();
+      let bestBorderBin = null;
+      const tallyBorder = (pIdx) => {
+        const idx = pIdx * 4;
+        if (data[idx + 3] < 100) return;
+        const key = ((data[idx] >> 4) << 8) | ((data[idx + 1] >> 4) << 4) | (data[idx + 2] >> 4);
+        let entry = borderHist.get(key);
+        if (!entry) {
+          entry = { count: 0, r: 0, g: 0, b: 0 };
+          borderHist.set(key, entry);
+        }
+        entry.count++;
+        entry.r += data[idx];
+        entry.g += data[idx + 1];
+        entry.b += data[idx + 2];
+        if (!bestBorderBin || entry.count > bestBorderBin.count) bestBorderBin = entry;
+      };
+      for (let x = 0; x < procW; x++) {
+        tallyBorder(x);
+        tallyBorder((procH - 1) * procW + x);
+      }
+      for (let y = 1; y < procH - 1; y++) {
+        tallyBorder(y * procW);
+        tallyBorder(y * procW + procW - 1);
+      }
+      const bgModeR = bestBorderBin ? Math.round(bestBorderBin.r / bestBorderBin.count) : data[0];
+      const bgModeG = bestBorderBin ? Math.round(bestBorderBin.g / bestBorderBin.count) : data[1];
+      const bgModeB = bestBorderBin ? Math.round(bestBorderBin.b / bestBorderBin.count) : data[2];
+
+      const colorThresh = imageMode === 'logo' ? 28 : 22;
+      const seedThresh = imageMode === 'logo' ? 52 : 44;
+      const edgeStop = imageMode === 'logo' ? 24 : 18;
+
       function pushSeed(pIdx) {
         if (!visited[pIdx]) {
           const idx = pIdx * 4;
-          if (protectSkin && isSkinPixel(data[idx], data[idx + 1], data[idx + 2])) return;
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
+          if (protectSkin && isSkinPixel(r, g, b)) return;
+          if (a >= 100) {
+            const distToMode = Math.hypot(r - bgModeR, g - bgModeG, b - bgModeB);
+            if (distToMode >= seedThresh) return;
+          }
           visited[pIdx] = 1;
           bgMask[pIdx] = 1;
-          seedR[pIdx] = data[idx];
-          seedG[pIdx] = data[idx + 1];
-          seedB[pIdx] = data[idx + 2];
+          seedR[pIdx] = r;
+          seedG[pIdx] = g;
+          seedB[pIdx] = b;
           queue[qTail++] = pIdx;
         }
       }
@@ -773,10 +813,6 @@
         pushSeed(y * procW);
         pushSeed(y * procW + procW - 1);
       }
-
-      const colorThresh = imageMode === 'logo' ? 28 : 22;
-      const seedThresh = imageMode === 'logo' ? 52 : 44;
-      const edgeStop = imageMode === 'logo' ? 24 : 18;
 
       while (qHead < qTail) {
         const curr = queue[qHead++];
@@ -821,11 +857,10 @@
       // In LOGO mode, also remove enclosed background pockets matching the border background
       // (e.g., the hole inside an 'O' or ring) without touching dark logo strokes.
       if (imageMode === 'logo') {
-        const bgRefR = data[0], bgRefG = data[1], bgRefB = data[2];
         for (let i = 0; i < totalPx; i++) {
           if (bgMask[i]) continue;
           const idx = i * 4;
-          const d = Math.hypot(data[idx] - bgRefR, data[idx + 1] - bgRefG, data[idx + 2] - bgRefB);
+          const d = Math.hypot(data[idx] - bgModeR, data[idx + 1] - bgModeG, data[idx + 2] - bgModeB);
           if (d < 24 && edge[i] < 12) bgMask[i] = 1;
         }
       } else {
