@@ -1,6 +1,6 @@
 # ROADMAP.md
 
-> **Current Phase**: Phase 3 — Rendering Performance Optimization
+> **Current Phase**: Phase 4 — Future Creative Enhancements (Proposal Ready, Awaiting Scope Approval)
 > **Milestone**: v1.0 — Brownfield Baseline & Hardening
 > **Last updated**: 2026-12-02
 
@@ -9,6 +9,7 @@
 - [x] Initialize GSD specification and planning state without altering existing website files
 - [x] Verify baseline application behavior across image modes, audio, export, and responsive viewports
 - [x] Mitigate high-priority technical risks without breaking existing functionality
+- [x] Optimize Canvas2D drone rendering via quantized offscreen sprite caching (`state.glowSprites`)
 
 ## Phases
 
@@ -23,11 +24,11 @@
 **Requirements**: REQ-03
 
 ### Phase 3: Rendering Performance Optimization
-**Status**: ⬜ Not Started
+**Status**: ✅ Complete
 **Objective**: Evaluate and implement glow sprite caching (leveraging or cleaning up `state.glowSprites`) to reduce per-frame `ctx.arc()` overhead at 3,200 drones while maintaining visual parity.
 **Requirements**: REQ-05
 
 ### Phase 4: Future Creative Enhancements (Scope TBD)
-**Status**: ⬜ Not Started
+**Status**: 📋 Proposal Ready (`.gsd/phases/4/4-PROPOSAL.md`) — Not Started
 **Objective**: Plan and build user-requested creative or UX enhancements on top of the verified, hardened baseline.
 **Requirements**: TBD via `/discuss-phase 4`

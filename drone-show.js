@@ -1370,6 +1370,7 @@
   // DRONE FORMATION & 3D GLOBE LAYOUT
   // ============================================================================
   function buildShowDrones() {
+    state.glowSprites.clear();
     const portraitPts = state.portraitNormalized;
     const namePts = state.nameNormalized;
     const total = portraitPts.length + namePts.length;
@@ -1640,6 +1641,44 @@
   // ============================================================================
   // RENDERING (CINEMATIC NIGHT SKY, SKYLINE, 7-PHASE DRONES, FIREWORKS)
   // ============================================================================
+  const DRONE_SPRITE_SIZE = 32;
+  const DRONE_SPRITE_HALF = DRONE_SPRITE_SIZE * 0.5;
+  const DRONE_SPRITE_CORE_R = 9.5;
+  const DRONE_SPRITE_SCALE = DRONE_SPRITE_HALF / DRONE_SPRITE_CORE_R;
+  const DRONE_SPRITE_CAP = 1024;
+
+  /**
+   * Returns a cached 32x32 offscreen sprite (soft halo + crisp core) for quantized RGB.
+   */
+  function getDroneSprite(r, g, b) {
+    const qr = r & 0xFC;
+    const qg = g & 0xFC;
+    const qb = b & 0xFC;
+    const key = (qr << 16) | (qg << 8) | qb;
+    let sprite = state.glowSprites.get(key);
+    if (sprite) return sprite;
+    if (state.glowSprites.size >= DRONE_SPRITE_CAP) return null;
+
+    sprite = document.createElement('canvas');
+    sprite.width = DRONE_SPRITE_SIZE;
+    sprite.height = DRONE_SPRITE_SIZE;
+    const sctx = sprite.getContext('2d');
+    if (!sctx) return null;
+
+    sctx.fillStyle = `rgba(${qr}, ${qg}, ${qb}, 0.12)`;
+    sctx.beginPath();
+    sctx.arc(DRONE_SPRITE_HALF, DRONE_SPRITE_HALF, DRONE_SPRITE_CORE_R * 1.48, 0, Math.PI * 2);
+    sctx.fill();
+
+    sctx.fillStyle = `rgb(${qr}, ${qg}, ${qb})`;
+    sctx.beginPath();
+    sctx.arc(DRONE_SPRITE_HALF, DRONE_SPRITE_HALF, DRONE_SPRITE_CORE_R, 0, Math.PI * 2);
+    sctx.fill();
+
+    state.glowSprites.set(key, sprite);
+    return sprite;
+  }
+
   function renderScene(targetCtx, w, h, elapsed, customSparks = null) {
     // Subtle cinematic camera drift & gentle zoom during live playback (steady for Save PNG)
     const isLive = !customSparks && elapsed > 0;
@@ -1822,17 +1861,26 @@
       alpha = clamp(alpha * d.brightVar, 0, 1);
       if (alpha <= 0.02) continue;
 
-      // Restrained atmospheric halo (no candle blow-out)
-      targetCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(alpha * 0.12).toFixed(3)})`;
-      targetCtx.beginPath();
-      targetCtx.arc(px, py, radius * 1.48, 0, Math.PI * 2);
-      targetCtx.fill();
+      const sprite = getDroneSprite(r, g, b);
+      if (sprite) {
+        const drawSize = radius * 2 * DRONE_SPRITE_SCALE;
+        const half = drawSize * 0.5;
+        targetCtx.globalAlpha = alpha;
+        targetCtx.drawImage(sprite, px - half, py - half, drawSize, drawSize);
+      } else {
+        targetCtx.globalAlpha = 1;
+        // Restrained atmospheric halo (no candle blow-out)
+        targetCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(alpha * 0.12).toFixed(3)})`;
+        targetCtx.beginPath();
+        targetCtx.arc(px, py, radius * 1.48, 0, Math.PI * 2);
+        targetCtx.fill();
 
-      // Crisp individual airborne drone LED point
-      targetCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
-      targetCtx.beginPath();
-      targetCtx.arc(px, py, radius, 0, Math.PI * 2);
-      targetCtx.fill();
+        // Crisp individual airborne drone LED point
+        targetCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+        targetCtx.beginPath();
+        targetCtx.arc(px, py, radius, 0, Math.PI * 2);
+        targetCtx.fill();
+      }
     }
 
     targetCtx.restore();

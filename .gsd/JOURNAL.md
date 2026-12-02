@@ -6,6 +6,19 @@
 
 ## Sessions
 
+## Session: 2026-12-02 14:13 — Phase 3 Complete & Phase 4 Proposal Ready
+
+### Objective
+Optimize Canvas2D drone rendering performance (Phase 3) and prepare Phase 4 creative enhancement proposal.
+
+### Accomplished
+- ✅ Implemented `getDroneSprite(r, g, b)` quantized 32x32 offscreen sprite cache via `state.glowSprites` (capped at `1024` entries, cleared per show in `buildShowDrones()`).
+- ✅ Measured 15.61x JS loop speedup (`0.731 ms/frame` → `0.047 ms/frame` for 3,200 drones × 240 frames).
+- ✅ Verified live browser rendering and PNG export (`phase3-opt-drone-show.png`, `500,005` bytes, `0` console errors).
+- ✅ Prepared `.gsd/phases/4/4-PROPOSAL.md` without implementing Phase 4.
+
+---
+
 ## Session: 2026-12-02 14:10 — Phase 2 Complete
 
 ### Objective
