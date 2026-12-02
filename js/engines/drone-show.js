@@ -119,22 +119,16 @@
   }
 
   function showError(msg) {
-    errorMessage.textContent = msg;
-    errorMessage.classList.remove('hidden');
+    if (window.AYS && window.AYS.Upload) window.AYS.Upload.showError(msg);
+    else if (app) app.showToast(msg);
   }
 
   function clearError() {
-    errorMessage.textContent = '';
-    errorMessage.classList.add('hidden');
+    if (window.AYS && window.AYS.Upload) window.AYS.Upload.clearError();
   }
 
   function showToast(msg) {
-    toastEl.textContent = msg;
-    toastEl.classList.remove('hidden');
-    clearTimeout(state.toastTimer);
-    state.toastTimer = setTimeout(() => {
-      toastEl.classList.add('hidden');
-    }, 2600);
+    if (app) app.showToast(msg);
   }
 
   function sanitizeFilename(name) {
