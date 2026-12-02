@@ -32,7 +32,6 @@
     drawerTitle: document.getElementById('drawerTitle'),
     drawerControls: document.getElementById('drawerControls'),
     btnResetConfig: document.getElementById('btnResetConfig'),
-    btnExit: document.getElementById('btnExit'),
     controlBar: document.getElementById('controlBar'),
     btnGallery: document.getElementById('btnGallery'),
     btnChangePhoto: document.getElementById('btnChangePhoto'),
@@ -194,7 +193,6 @@
       els.launchFlagshipBtn.addEventListener('click', () => launchStyle('drone-show'));
     }
 
-    if (els.btnExit) els.btnExit.addEventListener('click', exitToGallery);
     if (els.btnGallery) els.btnGallery.addEventListener('click', exitToGallery);
 
     if (els.btnChangePhoto) {
