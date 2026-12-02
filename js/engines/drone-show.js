@@ -864,9 +864,10 @@
           if (d < 24 && edge[i] < 12) bgMask[i] = 1;
         }
       } else {
-        // HUMAN / OBJECT: keep largest connected component + 2px morphological closing
+        // HUMAN / OBJECT: keep all significant connected components (>= 1.2% of image or >= 8% of largest)
         const compId = new Int32Array(totalPx);
-        let currentComp = 0, bestComp = 0, bestCompSize = 0;
+        const compSizes = [0];
+        let currentComp = 0, bestCompSize = 0;
         for (let i = 0; i < totalPx; i++) {
           if (bgMask[i] || compId[i] !== 0) continue;
           currentComp++;
@@ -882,11 +883,13 @@
             if (py > 0 && !bgMask[p - procW] && compId[p - procW] === 0) { compId[p - procW] = currentComp; queue[ct++] = p - procW; }
             if (py < procH - 1 && !bgMask[p + procW] && compId[p + procW] === 0) { compId[p + procW] = currentComp; queue[ct++] = p + procW; }
           }
-          if (size > bestCompSize) { bestCompSize = size; bestComp = currentComp; }
+          compSizes[currentComp] = size;
+          if (size > bestCompSize) { bestCompSize = size; }
         }
         if (bestCompSize > totalPx * 0.10) {
+          const minCompKeep = Math.min(totalPx * 0.012, bestCompSize * 0.08);
           for (let i = 0; i < totalPx; i++) {
-            if (!bgMask[i] && compId[i] !== bestComp) bgMask[i] = 1;
+            if (!bgMask[i] && compSizes[compId[i]] < minCompKeep) bgMask[i] = 1;
           }
         }
         const dilatedFg = new Uint8Array(totalPx);
@@ -1209,6 +1212,21 @@
         }
       }
     } else {
+      // Shuffle outerContourCandidates and edgeCandidates so dense top regions
+      // never starve lower-body or bottom regions in the spatial hash
+      for (let i = outerContourCandidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = outerContourCandidates[i];
+        outerContourCandidates[i] = outerContourCandidates[j];
+        outerContourCandidates[j] = tmp;
+      }
+      for (let i = edgeCandidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = edgeCandidates[i];
+        edgeCandidates[i] = edgeCandidates[j];
+        edgeCandidates[j] = tmp;
+      }
+
       for (let i = 0; i < outerContourCandidates.length && selected.length < maxDrones; i++) {
         const pt = outerContourCandidates[i];
         if (canPlaceDrone(pt.nx, pt.ny, minDist * 1.04)) {

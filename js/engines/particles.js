@@ -223,7 +223,7 @@
       nextComp++;
     }
     if (largestCompSize > 0) {
-      const minKeep = largestCompSize * 0.12;
+      const minKeep = Math.min(largestCompSize * 0.05, w * h * 0.008);
       for (let i = 0; i < w * h; i++) {
         if (!bgMask[i] && compSizes[compId[i]] < minKeep) {
           bgMask[i] = 1;
@@ -235,7 +235,10 @@
     for (let i = 0; i < bgMask.length; i++) if (!bgMask[i]) fgCount++;
     const bgRemovedRatio = 1 - fgCount / (w * h);
     if (fgCount < w * h * 0.04) bgMask.fill(0);
-    const isClutteredFallback = modeCoverage < 0.35 && bgRemovedRatio < 0.08;
+    // If backdrop is busy/cluttered and flood-fill removed very little, retain full image
+    if (modeCoverage < 0.35 && bgRemovedRatio < 0.08) {
+      bgMask.fill(0);
+    }
 
     // Sobel edge magnitude & bounding box
     let minX = w, maxX = 0, minY = h, maxY = 0;
@@ -276,11 +279,6 @@
         const e = edge[idx];
         const nx = ((x - minX) / bw) * 2 - 1;
         const ny = ((y - minY) / bh) * 2 - 1;
-        // On cluttered/detailed backgrounds, bias sampling toward center & strong edges
-        if (isClutteredFallback) {
-          const centerDist = Math.hypot(nx * 0.9, ny * 0.85);
-          if (centerDist > 0.95 && e < 0.35) continue;
-        }
         const pt = {
           nx, ny,
           r: data[o], g: data[o + 1], b: data[o + 2],
@@ -292,13 +290,26 @@
       }
     }
 
-    // Shuffle fill points so density scaling stays uniform
+    // Shuffle BOTH edgePts and fillPts so sampling covers top, bottom, left, right, and center uniformly
+    for (let i = edgePts.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = edgePts[i]; edgePts[i] = edgePts[j]; edgePts[j] = tmp;
+    }
     for (let i = fillPts.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       const tmp = fillPts[i]; fillPts[i] = fillPts[j]; fillPts[j] = tmp;
     }
 
-    samples = edgePts.concat(fillPts);
+    // Interleave balanced edge (~45%) and fill (~55%) pools across the entire subject
+    samples = [];
+    let ei = 0, fi = 0;
+    while (ei < edgePts.length || fi < fillPts.length) {
+      if (ei < edgePts.length) samples.push(edgePts[ei++]);
+      if (fi < fillPts.length) samples.push(fillPts[fi++]);
+      if (fi < fillPts.length && ei < edgePts.length && samples.length % 9 === 0) {
+        samples.push(fillPts[fi++]);
+      }
+    }
     if (samples.length < 40) throw new Error('Insufficient subject detail');
   }
 
