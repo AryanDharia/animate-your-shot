@@ -23,9 +23,9 @@
 **Objective**: Build `js/engines/particles.js` with subject particle sampling, gentle motion, cursor attraction/repulsion, click-to-explode, smooth reassembly, palettes, customization controls, PNG export, and cleanup.
 
 ### Phase v2-5: Neon Pulse
-**Status**: 🔄 In Progress
+**Status**: ✅ Complete
 **Objective**: Build `js/engines/neon.js` with edge/contour detection, glowing neon outlines, animated electric pulses, moving light along contours, palettes, customization controls, reveal animation, PNG export, and cleanup.
 
 ### Phase v2-6: Complete Product Verification
-**Status**: ⬜ Not Started
+**Status**: 🔄 In Progress
 **Objective**: Test all 4 engines across portraits, full-body photos, sketches, illustrations, and logos; verify style switching without reload, resource cleanup, PNG export, desktop & mobile layouts, `prefers-reduced-motion`, and GSD/syntax validators.
