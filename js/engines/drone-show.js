@@ -1,49 +1,47 @@
+/**
+ * js/engines/drone-show.js — STYLE 1: Flagship Drone Show Engine
+ * Preserves all original 4-mode image processing, 3D Fibonacci globe, 7-phase
+ * choreography, 5-layer skyline, fireworks, Web Audio synthesizer, and PNG export.
+ */
 (() => {
   'use strict';
 
-  // ============================================================================
-  // DOM ELEMENTS
-  // ============================================================================
-  const canvas = document.getElementById('showCanvas');
-  const ctx = canvas.getContext('2d', { alpha: false });
+  let canvas = null;
+  let ctx = null;
+  let app = null;
+  let cfg = {
+    speed: 1.0,
+    density: 1.0,
+    palette: 'original',
+    fireworks: 1.0,
+    showName: true
+  };
 
-  const welcomeScreen = document.getElementById('welcomeScreen');
-  const dropZone = document.getElementById('dropZone');
-  const globalDropOverlay = document.getElementById('globalDropOverlay');
-  const fileInput = document.getElementById('fileInput');
-  const choosePhotoBtn = document.getElementById('choosePhotoBtn');
-  const changePhotoBtn = document.getElementById('changePhotoBtn');
-  const uploadPrompt = document.getElementById('uploadPrompt');
-  const previewContainer = document.getElementById('previewContainer');
-  const previewImage = document.getElementById('previewImage');
-  const previewFileName = document.getElementById('previewFileName');
-  const previewNameDisplay = document.getElementById('previewNameDisplay');
-  const errorMessage = document.getElementById('errorMessage');
-  const nameInput = document.getElementById('nameInput');
-  const generateBtn = document.getElementById('generateBtn');
+  function applyPaletteR(r, g, b, isName) {
+    if (isName || cfg.palette === 'original') return r;
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    if (cfg.palette === 'aurora') return Math.round(25 + lum * 95);
+    if (cfg.palette === 'gold') return Math.round(90 + lum * 165);
+    if (cfg.palette === 'cyber') return Math.round(70 + lum * 185);
+    return r;
+  }
+  function applyPaletteG(r, g, b, isName) {
+    if (isName || cfg.palette === 'original') return g;
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    if (cfg.palette === 'aurora') return Math.round(80 + lum * 175);
+    if (cfg.palette === 'gold') return Math.round(65 + lum * 145);
+    if (cfg.palette === 'cyber') return Math.round(20 + lum * 155);
+    return g;
+  }
+  function applyPaletteB(r, g, b, isName) {
+    if (isName || cfg.palette === 'original') return b;
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    if (cfg.palette === 'aurora') return Math.round(110 + lum * 145);
+    if (cfg.palette === 'gold') return Math.round(20 + lum * 75);
+    if (cfg.palette === 'cyber') return Math.round(120 + lum * 135);
+    return b;
+  }
 
-  const loadingOverlay = document.getElementById('loadingOverlay');
-  const loadingText = document.getElementById('loadingText');
-
-  const controlBar = document.getElementById('controlBar');
-  const btnExit = document.getElementById('btnExit');
-  const btnPhoto = document.getElementById('btnPhoto');
-  const btnName = document.getElementById('btnName');
-  const btnReplay = document.getElementById('btnReplay');
-  const btnSave = document.getElementById('btnSave');
-  const btnSound = document.getElementById('btnSound');
-  const iconSoundOn = document.getElementById('iconSoundOn');
-  const iconSoundOff = document.getElementById('iconSoundOff');
-
-  const nameModal = document.getElementById('nameModal');
-  const modalNameInput = document.getElementById('modalNameInput');
-  const cancelNameBtn = document.getElementById('cancelNameBtn');
-  const applyNameBtn = document.getElementById('applyNameBtn');
-  const toastEl = document.getElementById('toast');
-
-  // ============================================================================
-  // APPLICATION STATE
-  // ============================================================================
   const state = {
     viewWidth: window.innerWidth,
     viewHeight: window.innerHeight,
@@ -1150,9 +1148,10 @@
 
     // Place drones via spatial hash
     const selected = [];
-    const maxDrones = (imageMode === 'sketch' || imageMode === 'logo')
+    const baseMax = (imageMode === 'sketch' || imageMode === 'logo')
       ? (isMobilePerf ? 2200 : 3200)
       : (isMobilePerf ? 1900 : 2800);
+    const maxDrones = Math.max(400, Math.round(baseMax * (cfg.density || 1)));
 
     if (imageMode === 'sketch') {
       // Importance-weighted placement: outlines/visor/fingers/logos first, shading second
@@ -1372,7 +1371,7 @@
   function buildShowDrones() {
     state.glowSprites.clear();
     const portraitPts = state.portraitNormalized;
-    const namePts = state.nameNormalized;
+    const namePts = cfg.showName === false ? [] : state.nameNormalized;
     const total = portraitPts.length + namePts.length;
     const drones = new Array(total);
 
@@ -1413,9 +1412,9 @@
         arcY: -35 - Math.random() * 85,
         depthZ: (Math.random() - 0.5) * 0.14,
         brightVar: 0.84 + Math.random() * 0.24,
-        r: src.r,
-        g: src.g,
-        b: src.b,
+        r: applyPaletteR(src.r, src.g, src.b, isName),
+        g: applyPaletteG(src.r, src.g, src.b, isName),
+        b: applyPaletteB(src.r, src.g, src.b, isName),
         isEye: Boolean(src.isEye),
         isName,
         tier: src.tier !== undefined ? src.tier : (isName ? 1 : 2),
@@ -1894,7 +1893,8 @@
 
     const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000));
     state.lastFrameTime = now;
-    state.elapsed = (now - state.showStartTime) / 1000;
+    const spd = state.reducedMotion ? 0.45 : (cfg.speed || 1);
+    state.elapsed = ((now - state.showStartTime) / 1000) * spd;
 
     updateFireworks(dt, state.elapsed);
 
@@ -1921,10 +1921,7 @@
     state.elapsed = 0;
     state.isPlaying = true;
 
-    welcomeScreen.classList.add('hidden');
-    controlBar.classList.remove('hidden');
-    btnExit.classList.remove('hidden');
-    resetControlsFadeTimer();
+
 
     state.rafId = requestAnimationFrame(frame);
   }
@@ -1940,12 +1937,7 @@
     state.skyFlashes = [];
     clearTimeout(state.fadeTimer);
 
-    nameModal.classList.add('hidden');
-    controlBar.classList.add('hidden');
-    btnExit.classList.add('hidden');
-    welcomeScreen.classList.remove('hidden');
 
-    drawIdleSky();
   }
 
   // ============================================================================
@@ -1996,7 +1988,7 @@
     const filename = sanitizeFilename(state.visitorName);
     exportCanvas.toBlob((blob) => {
       if (!blob) {
-        showToast('Could not export snapshot image');
+        if (app) app.showToast('Could not export snapshot image');
         return;
       }
       const url = URL.createObjectURL(blob);
@@ -2015,352 +2007,118 @@
   // FILE UPLOAD & VALIDATION WORKFLOW
   // ============================================================================
   const VALID_MIME = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
-  const VALID_EXT = /\.(jpe?g|png|webp)$/i;
-  const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB safeguard
 
-  function handleSelectedFile(file) {
-    clearError();
-    if (!file) return;
-
-    if (!VALID_MIME.has(file.type) && !VALID_EXT.test(file.name || '')) {
-      showError('Please choose a valid JPG, JPEG, PNG, or WebP image.');
-      return;
+  function cleanup() {
+    state.isPlaying = false;
+    if (state.rafId) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
     }
-
-    if (file.size > MAX_UPLOAD_BYTES) {
-      showError('Image is larger than 20 MB. Please choose a smaller photo for smooth browser processing.');
-      return;
+    state.rockets = [];
+    state.sparks = [];
+    state.skyFlashes = [];
+    state.drones = [];
+    state.glowSprites.clear();
+    if (state.skylineCanvas) {
+      state.skylineCanvas.width = 0;
+      state.skylineCanvas.height = 0;
+      state.skylineCanvas = null;
     }
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const dataUrl = e.target.result;
-      loadAndValidateImage(dataUrl, file.name || 'Uploaded Portrait');
-    };
-    reader.onerror = () => {
-      showError('Could not read the selected file. Please try another photo.');
-    };
-    reader.readAsDataURL(file);
+    if (state.audioCtx) {
+      state.audioCtx.close().catch(() => {});
+      state.audioCtx = null;
+      state.masterCompressor = null;
+      state.masterGain = null;
+      state.noiseBuffer = null;
+    }
   }
 
-  function loadAndValidateImage(src, displayName, autoStart = false) {
-    const img = new Image();
-    if (!src.startsWith('data:')) {
-      img.crossOrigin = 'anonymous';
-    }
+  window.AYS.StyleManager.registerEngine({
+    id: 'drone-show',
+    name: 'Drone Show',
+    badge: 'Flagship',
+    description: 'Up to 3,200 glowing drones rise behind a city skyline, form a 3D globe, and assemble your portrait with fireworks & sound.',
+    previewArt: '  ✦   ·   ✦\n·   ✦   ✦   ·\n  ✦   ·   ✦',
+    supportsAudio: true,
+    supportsName: true,
+    defaults: {
+      speed: 1.0,
+      density: 1.0,
+      palette: 'original',
+      fireworks: 1.0,
+      showName: true
+    },
+    controls: [
+      { key: 'speed', label: 'Show Speed', type: 'range', min: 0.5, max: 1.8, step: 0.1, format: (v) => v.toFixed(1) + '×' },
+      { key: 'density', label: 'Drone Density', type: 'range', min: 0.6, max: 1.2, step: 0.1, format: (v) => Math.round(v * 100) + '%' },
+      {
+        key: 'palette', label: 'Color Palette', type: 'select',
+        options: [
+          { value: 'original', label: 'Original Colors' },
+          { value: 'aurora', label: 'Aurora Cyan' },
+          { value: 'gold', label: 'Golden Gala' },
+          { value: 'cyber', label: 'Cyber Magenta' }
+        ]
+      },
+      { key: 'fireworks', label: 'Fireworks Intensity', type: 'range', min: 0, max: 1.5, step: 0.25, format: (v) => v === 0 ? 'Off' : Math.round(v * 100) + '%' },
+      { key: 'showName', label: 'Show Sky Name', type: 'toggle' }
+    ],
+    mount(payload) {
+      canvas = payload.canvas;
+      ctx = canvas.getContext('2d', { alpha: false });
+      app = payload.app;
+      cfg = payload.config || {};
+      state.reducedMotion = Boolean(payload.reducedMotion);
+      state.loadedImage = payload.image;
+      state.visitorName = payload.visitorName || '';
 
-    img.onload = () => {
-      if (img.naturalWidth < 32 || img.naturalHeight < 32) {
-        showError('Image is too small. Please upload a portrait at least 32x32 pixels.');
-        return;
+      resizeCanvas();
+      state.portraitNormalized = processUploadedImage(payload.image);
+      if (!state.portraitNormalized || state.portraitNormalized.length < 40) {
+        throw new Error('Insufficient foreground detail');
       }
-
-      // Dispose previous portrait state cleanly
-      state.selectedDataUrl = src;
-      state.selectedFileName = displayName;
-      state.loadedImage = img;
-
-      previewImage.src = src;
-      previewFileName.textContent = displayName;
-      updatePreviewName();
-
-      uploadPrompt.classList.add('hidden');
-      previewContainer.classList.remove('hidden');
-      generateBtn.disabled = false;
-
-      if (autoStart || state.isPlaying) {
-        generateAndLaunchShow();
-      }
-    };
-
-    img.onerror = () => {
-      showError('Failed to load this image. Please try a different JPG, PNG, or WebP file.');
-    };
-
-    img.src = src;
-  }
-
-  function updatePreviewName() {
-    const nm = nameInput.value.trim();
-    if (nm) {
-      previewNameDisplay.textContent = `Name: ${nm}`;
-      previewNameDisplay.classList.remove('hidden');
-    } else {
-      previewNameDisplay.classList.add('hidden');
-    }
-  }
-
-  function generateAndLaunchShow() {
-    if (!state.loadedImage) return;
-    ensureAudioContext();
-
-    state.visitorName = nameInput.value.trim();
-    loadingText.textContent = 'Analyzing portrait & calibrating drones…';
-    loadingOverlay.classList.remove('hidden');
-
-    // Yield one frame so the loading indicator paints smoothly
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        try {
-          state.portraitNormalized = processUploadedImage(state.loadedImage);
-          if (!state.portraitNormalized || state.portraitNormalized.length < 40) {
-            throw new Error('Insufficient foreground detail');
-          }
-          state.nameNormalized = generateNamePoints(state.visitorName);
-          buildShowDrones();
-          loadingOverlay.classList.add('hidden');
-          startShowAnimation();
-        } catch (err) {
-          loadingOverlay.classList.add('hidden');
-          welcomeScreen.classList.remove('hidden');
-          controlBar.classList.add('hidden');
-          if (err && err.name === 'SecurityError') {
-            showError('This remote image blocks cross-origin pixel access (CORS). Please download it and upload the file directly.');
-          } else {
-            showError('Could not extract a clear portrait from this image. Please try another photo.');
-          }
-        }
-      }, 30);
-    });
-  }
-
-  // ============================================================================
-  // CONTROLS FADE & MODAL INTERACTIONS
-  // ============================================================================
-  function resetControlsFadeTimer() {
-    controlBar.classList.remove('faded');
-    clearTimeout(state.fadeTimer);
-    if (!state.isPlaying || !nameModal.classList.contains('hidden')) return;
-    state.fadeTimer = setTimeout(() => {
-      controlBar.classList.add('faded');
-    }, 3500);
-  }
-
-  function openNameModal() {
-    modalNameInput.value = state.visitorName;
-    nameModal.classList.remove('hidden');
-    controlBar.classList.remove('faded');
-    clearTimeout(state.fadeTimer);
-    modalNameInput.focus();
-    modalNameInput.select();
-  }
-
-  function closeNameModal() {
-    nameModal.classList.add('hidden');
-    resetControlsFadeTimer();
-  }
-
-  function applyUpdatedName() {
-    const updated = modalNameInput.value.trim();
-    state.visitorName = updated;
-    nameInput.value = updated;
-    updatePreviewName();
-    state.nameNormalized = generateNamePoints(updated);
-    buildShowDrones();
-    closeNameModal();
-    showToast(updated ? `Name updated to "${updated}"` : 'Name cleared');
-  }
-
-  // ============================================================================
-  // EVENT LISTENERS
-  // ============================================================================
-  window.addEventListener('resize', resizeCanvas);
-
-  // Welcome screen & file upload
-  choosePhotoBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    fileInput.value = '';
-    fileInput.click();
-  });
-
-  changePhotoBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    fileInput.value = '';
-    fileInput.click();
-  });
-
-  dropZone.addEventListener('click', () => {
-    fileInput.value = '';
-    fileInput.click();
-  });
-
-  dropZone.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      fileInput.value = '';
-      fileInput.click();
-    }
-  });
-
-  fileInput.addEventListener('change', (e) => {
-    if (e.target.files && e.target.files[0]) {
-      handleSelectedFile(e.target.files[0]);
-    }
-  });
-
-  nameInput.addEventListener('input', updatePreviewName);
-
-  generateBtn.addEventListener('click', generateAndLaunchShow);
-
-  // Drop zone local highlight
-  dropZone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    dropZone.classList.add('drag-active');
-  });
-
-  dropZone.addEventListener('dragleave', () => {
-    dropZone.classList.remove('drag-active');
-  });
-
-  dropZone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    dropZone.classList.remove('drag-active');
-    globalDropOverlay.classList.add('hidden');
-    state.dragCounter = 0;
-    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleSelectedFile(e.dataTransfer.files[0]);
-    }
-  });
-
-  // Global drag-and-drop anywhere on page
-  window.addEventListener('dragenter', (e) => {
-    if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
-      state.dragCounter++;
-      globalDropOverlay.classList.remove('hidden');
-    }
-  });
-
-  window.addEventListener('dragover', (e) => {
-    e.preventDefault();
-  });
-
-  window.addEventListener('dragleave', () => {
-    state.dragCounter = Math.max(0, state.dragCounter - 1);
-    if (state.dragCounter === 0) {
-      globalDropOverlay.classList.add('hidden');
-    }
-  });
-
-  window.addEventListener('drop', (e) => {
-    e.preventDefault();
-    state.dragCounter = 0;
-    globalDropOverlay.classList.add('hidden');
-    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleSelectedFile(e.dataTransfer.files[0]);
-    }
-  });
-
-  // Control Bar & Exit Actions
-  btnExit.addEventListener('click', exitDroneShow);
-
-  btnPhoto.addEventListener('click', () => {
-    fileInput.value = '';
-    fileInput.click();
-  });
-
-  btnName.addEventListener('click', openNameModal);
-  cancelNameBtn.addEventListener('click', closeNameModal);
-  applyNameBtn.addEventListener('click', applyUpdatedName);
-
-  modalNameInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      applyUpdatedName();
-    } else if (e.key === 'Escape') {
-      closeNameModal();
-    }
-  });
-
-  btnReplay.addEventListener('click', () => {
-    if (state.drones.length > 0) {
+      state.nameNormalized = generateNamePoints(state.visitorName);
+      buildShowDrones();
+      if (app) app.updateSoundUI(state.soundEnabled);
       ensureAudioContext();
       startShowAnimation();
-    }
-  });
-
-  btnSave.addEventListener('click', saveShowSnapshot);
-
-  btnSound.addEventListener('click', () => {
-    state.soundEnabled = !state.soundEnabled;
-    try {
-      localStorage.setItem('droneShowSound', state.soundEnabled ? 'on' : 'off');
-    } catch {}
-    if (state.soundEnabled) {
-      ensureAudioContext();
-    }
-    updateSoundUI();
-    showToast(state.soundEnabled ? 'Sound enabled' : 'Sound muted');
-  });
-
-  // Wake control bar on pointer/touch activity
-  ['mousemove', 'touchstart', 'pointerdown'].forEach((evt) => {
-    window.addEventListener(evt, resetControlsFadeTimer, { passive: true });
-  });
-
-  // Keyboard shortcuts (Escape, U, N, R, S, M)
-  window.addEventListener('keydown', (e) => {
-    const tag = document.activeElement && document.activeElement.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if (!state.isPlaying) return;
-
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      if (!nameModal.classList.contains('hidden')) {
-        closeNameModal();
-      } else {
-        exitDroneShow();
+    },
+    updateConfig(newCfg, key) {
+      cfg = newCfg;
+      if (!state.loadedImage) return;
+      if (key === 'density' || key === '__reset__') {
+        state.portraitNormalized = processUploadedImage(state.loadedImage);
+        buildShowDrones();
+      } else if (key === 'palette' || key === 'showName') {
+        buildShowDrones();
       }
-      return;
-    }
-
-    const key = e.key.toLowerCase();
-    if (key === 'u') {
-      e.preventDefault();
-      btnPhoto.click();
-    } else if (key === 'n') {
-      e.preventDefault();
-      openNameModal();
-    } else if (key === 'r') {
-      e.preventDefault();
-      btnReplay.click();
-    } else if (key === 's') {
-      e.preventDefault();
+    },
+    setName(nm) {
+      state.visitorName = nm || '';
+      state.nameNormalized = generateNamePoints(state.visitorName);
+      buildShowDrones();
+    },
+    replay() {
+      if (state.drones.length > 0) {
+        ensureAudioContext();
+        startShowAnimation();
+      }
+    },
+    exportPng() {
       saveShowSnapshot();
-    } else if (key === 'm') {
-      e.preventDefault();
-      btnSound.click();
-    }
+    },
+    toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      try { localStorage.setItem('droneShowSound', state.soundEnabled ? 'on' : 'off'); } catch {}
+      if (state.soundEnabled) ensureAudioContext();
+      if (app) {
+        app.updateSoundUI(state.soundEnabled);
+        app.showToast(state.soundEnabled ? 'Sound enabled' : 'Sound muted');
+      }
+    },
+    resize() {
+      resizeCanvas();
+    },
+    cleanup
   });
-
-  // ============================================================================
-  // INITIALIZATION & URL PARAMETERS (?photo=<url>&name=<text>)
-  // ============================================================================
-  function drawIdleSky() {
-    ctx.save();
-    ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
-    renderScene(ctx, state.viewWidth, state.viewHeight, 0);
-    ctx.restore();
-  }
-
-  function init() {
-    resizeCanvas();
-    updateSoundUI();
-    drawIdleSky();
-
-    const params = new URLSearchParams(window.location.search);
-    const paramName = params.get('name');
-    const paramPhoto = params.get('photo');
-
-    if (paramName) {
-      nameInput.value = paramName.slice(0, 24);
-      state.visitorName = nameInput.value.trim();
-    }
-
-    if (paramPhoto) {
-      loadAndValidateImage(paramPhoto, 'URL Portrait', true);
-    }
-  }
-
-  init();
 })();
