@@ -17,6 +17,7 @@ Complete Phases v2-1 through v2-6 transforming Drone-shot into **Animate Your Sh
 - ✅ Built Particle Universe (`js/engines/particles.js`) and Neon Pulse (`js/engines/neon.js`) engines.
 - ✅ Fixed `toastEl`/`errorMessage` bridge in `js/engines/drone-show.js` caught during Phase 6 testing.
 - ✅ Verified all 4 engines, 5 image types, 2× style switching without reload, PNG exports, desktop/mobile layouts, `node --check`, and `validate-all.ps1` with `0` console/page errors.
+- ⚠️ Unverified (tracked in `.gsd/TODO.md`): `prefers-reduced-motion: reduce` runtime behavior (not tested in an emulated session) and physical Safari/iOS & real-device mobile testing.
 
 ---
 
