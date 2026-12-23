@@ -60,6 +60,29 @@
   }
 
   function getPreviewArtwork(id) {
+    if (id === 'cupid-stitch') {
+      return `
+        <svg class="card-svg-art" viewBox="0 0 260 144" aria-hidden="true">
+          <defs>
+            <linearGradient id="csSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#05030b"/>
+              <stop offset="100%" stop-color="#1c0b2e"/>
+            </linearGradient>
+          </defs>
+          <rect width="260" height="144" fill="url(#csSky)"/>
+          <circle cx="48" cy="30" r="1" fill="#f5f0ff" opacity="0.8"/>
+          <circle cx="212" cy="24" r="1.2" fill="#fde68a" opacity="0.85"/>
+          <circle cx="192" cy="52" r="0.9" fill="#f472b6" opacity="0.75"/>
+          <g stroke-linecap="round" fill="none" opacity="0.88">
+            <path d="M112 36 C126 24, 144 26, 152 40" stroke="#f472b6" stroke-width="2"/>
+            <path d="M108 50 C118 66, 144 66, 156 50" stroke="#fde68a" stroke-width="1.6"/>
+            <path d="M100 84 C118 72, 144 72, 162 84" stroke="#c084fc" stroke-width="2.2"/>
+          </g>
+          <circle cx="88" cy="46" r="6" fill="#fbcfe8"/>
+          <circle cx="174" cy="42" r="6" fill="#fbcfe8"/>
+          <path d="M108 112 Q130 104 154 112" stroke="#f472b6" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        </svg>`;
+    }
     if (id === 'drone-show') {
       return `
         <svg class="card-svg-art" viewBox="0 0 260 144" aria-hidden="true">
