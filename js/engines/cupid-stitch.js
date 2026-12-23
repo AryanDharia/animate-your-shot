@@ -713,29 +713,39 @@
     nameStrokes = buildNameStrokes(visitorName, viewW * 0.5, drawRect.y + drawRect.h + fontSize * 1.15, fontSize);
   }
 
-  function getThreadWorldPoint(idx) {
+  function getThreadPathPoint(idx, progress, swayOffset = 0) {
     if (!threadPaths.length) {
       return {
-        x: drawRect.x + drawRect.w * (0.2 + Math.random() * 0.6),
-        y: drawRect.y + drawRect.h * (0.2 + Math.random() * 0.6),
+        x: drawRect.x + drawRect.w * 0.5,
+        y: drawRect.y + drawRect.h * 0.5,
         color: '#f9a8d4'
       };
     }
     const tp = threadPaths[clamp(idx, 0, threadPaths.length - 1)];
-    const pt = tp && tp.pts && tp.pts.length ? tp.pts[tp.pts.length - 1] : { x: portraitW * 0.5, y: portraitH * 0.5 };
+    const pts = (tp && tp.pts && tp.pts.length) ? tp.pts : [{ x: portraitW * 0.5, y: portraitH * 0.5 }];
+    const maxSeg = Math.max(0, pts.length - 1);
+    const f = clamp(progress, 0, 1) * maxSeg;
+    const i0 = Math.floor(f);
+    const i1 = Math.min(maxSeg, i0 + 1);
+    const t = f - i0;
+    const px = lerp(pts[i0].x, pts[i1].x, t);
+    const py = lerp(pts[i0].y, pts[i1].y, t);
     const sx = drawRect.w / Math.max(1, portraitW);
     const sy = drawRect.h / Math.max(1, portraitH);
     return {
-      x: drawRect.x + pt.x * sx,
-      y: drawRect.y + pt.y * sy,
+      x: drawRect.x + swayOffset + px * sx,
+      y: drawRect.y + py * sy,
       color: (tp && tp.color) ? tp.color : '#f9a8d4'
     };
   }
 
-  function pickRegionTarget(c) {
-    const span = Math.max(1, c.regionEnd - c.regionStart);
-    const localIdx = c.regionStart + (Math.floor(c.regionCursor) % span);
-    const pt = getThreadWorldPoint(localIdx);
+  function pickRegionTarget(c, swayOffset = 0) {
+    if (c.workDone || !threadPaths.length) {
+      c.showThread = false;
+      return;
+    }
+    const idx = clamp(c.currentThreadIdx, c.regionStart, Math.max(c.regionStart, c.regionEnd - 1));
+    const pt = getThreadPathPoint(idx, c.threadProgress, swayOffset);
     c.stitchAnchorX = pt.x;
     c.stitchAnchorY = pt.y;
     c.threadTipX = pt.x;
@@ -743,6 +753,56 @@
     c.threadColor = pt.color;
     c.tx = pt.x;
     c.ty = pt.y;
+  }
+
+  function commitThreadPath(idx) {
+    if (!revealCtx || idx < 0 || idx >= threadPaths.length) return;
+    const tp = threadPaths[idx];
+    if (!tp || !tp.pts || tp.pts.length < 2) return;
+    revealCtx.lineCap = 'round';
+    revealCtx.lineJoin = 'round';
+    revealCtx.globalAlpha = tp.alpha;
+    revealCtx.strokeStyle = tp.color;
+    revealCtx.lineWidth = tp.width;
+    revealCtx.beginPath();
+    revealCtx.moveTo(tp.pts[0].x, tp.pts[0].y);
+    for (let p = 1; p < tp.pts.length; p++) {
+      revealCtx.lineTo(tp.pts[p].x, tp.pts[p].y);
+    }
+    revealCtx.stroke();
+    revealCtx.globalAlpha = 1;
+  }
+
+  function drawPartialActivePath(idx, progress, swayOffset) {
+    if (!ctx || idx < 0 || idx >= threadPaths.length || progress <= 0.01) return;
+    const tp = threadPaths[idx];
+    if (!tp || !tp.pts || tp.pts.length < 2) return;
+    const sx = drawRect.w / Math.max(1, portraitW);
+    const sy = drawRect.h / Math.max(1, portraitH);
+    const pts = tp.pts;
+    const maxSeg = pts.length - 1;
+    const f = clamp(progress, 0, 1) * maxSeg;
+    const lastFull = Math.floor(f);
+    const frac = f - lastFull;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.globalAlpha = tp.alpha;
+    ctx.strokeStyle = tp.color;
+    ctx.lineWidth = Math.max(0.9, tp.width * ((sx + sy) * 0.5));
+    ctx.beginPath();
+    ctx.moveTo(drawRect.x + swayOffset + pts[0].x * sx, drawRect.y + pts[0].y * sy);
+    for (let p = 1; p <= lastFull; p++) {
+      ctx.lineTo(drawRect.x + swayOffset + pts[p].x * sx, drawRect.y + pts[p].y * sy);
+    }
+    if (lastFull < maxSeg && frac > 0) {
+      const ex = lerp(pts[lastFull].x, pts[lastFull + 1].x, frac);
+      const ey = lerp(pts[lastFull].y, pts[lastFull + 1].y, frac);
+      ctx.lineTo(drawRect.x + swayOffset + ex * sx, drawRect.y + ey * sy);
+    }
+    ctx.stroke();
+    ctx.restore();
   }
 
   function beginCupidExit(c, staggerDelay) {
@@ -839,6 +899,8 @@
       const regionEnd = i === cupidConfigCount - 1
         ? totalThreads
         : Math.min(totalThreads, (i + 1) * regionSize);
+      const ownedCount = Math.max(0, regionEnd - regionStart);
+      const emptyQueue = threadPaths.length === 0 || ownedCount === 0;
 
       const c = {
         id: i,
@@ -854,9 +916,12 @@
         stitchAnchorX: drawRect.x + drawRect.w * 0.5,
         stitchAnchorY: drawRect.y + drawRect.h * 0.5,
         regionStart,
-        regionEnd: Math.max(regionStart + 1, regionEnd),
-        regionCursor: 0,
-        regionSpeed: Math.max(12, regionSize / (stitchDuration * (0.85 + Math.random() * 0.35))),
+        regionEnd,
+        currentThreadIdx: regionStart,
+        threadProgress: 0,
+        // Per-cupid stitching speed calibrated for ~15s coordinated completion
+        pathsPerSec: Math.max(0.5, ownedCount / (stitchDuration * (0.88 + Math.random() * 0.24))),
+        workDone: emptyQueue,
         enterDelay: (i / cupidConfigCount) * 0.55 + Math.random() * 0.25,
         stitchTimer: 0.7 + Math.random() * 1.1,
         transitionTimer: 0,
@@ -865,14 +930,14 @@
         exitX: startX,
         exitY: -120,
         exitCurveSign: i % 2 === 0 ? 1 : -1,
-        maxSpeed: (isMobile ? 155 : 195) * (0.82 + Math.random() * 0.38),
-        accel: 3.4 + Math.random() * 2.1,
-        bobAmp: 4.0 + Math.random() * 4.5,
+        maxSpeed: (isMobile ? 165 : 210) * (0.85 + Math.random() * 0.34),
+        accel: 3.8 + Math.random() * 2.2,
+        bobAmp: 3.5 + Math.random() * 4.0,
         bobFreq: 1.9 + Math.random() * 1.4,
         bobPhase: Math.random() * Math.PI * 2,
         wingPhase: Math.random() * 10,
         wingSpeed: 13 + Math.random() * 7,
-        hoverRadius: 10 + Math.random() * 14,
+        hoverRadius: 6 + Math.random() * 6,
         hoverAngle: Math.random() * Math.PI * 2,
         hoverDir: i % 2 === 0 ? 1 : -1,
         scale: (isMobile ? 0.80 : 0.94) * (0.9 + Math.random() * 0.2),
@@ -882,7 +947,7 @@
         threadTipY: null,
         threadColor: '#f9a8d4'
       };
-      pickRegionTarget(c);
+      pickRegionTarget(c, 0);
       cupids[i] = c;
     }
   }
@@ -983,28 +1048,10 @@
     }
   }
 
-  function advanceThreads(targetCount) {
-    if (!revealCtx || !threadPaths.length) return;
-    revealCtx.lineCap = 'round';
-    revealCtx.lineJoin = 'round';
-    while (revealedCount < targetCount && revealedCount < threadPaths.length) {
-      const tp = threadPaths[revealedCount];
-      revealCtx.globalAlpha = tp.alpha;
-      revealCtx.strokeStyle = tp.color;
-      revealCtx.lineWidth = tp.width;
-      revealCtx.beginPath();
-      revealCtx.moveTo(tp.pts[0].x, tp.pts[0].y);
-      for (let p = 1; p < tp.pts.length; p++) {
-        revealCtx.lineTo(tp.pts[p].x, tp.pts[p].y);
-      }
-      revealCtx.stroke();
-      revealedCount++;
-    }
-    revealCtx.globalAlpha = 1;
-
-    // Periodic glow refresh (~every 0.35s) rather than every frame
-    if (elapsed - lastGlowRefresh > 0.35 && glowCtx) {
-      lastGlowRefresh = elapsed;
+  function refreshGlowIfNeeded() {
+    if (!glowCtx || !revealCanvas) return;
+    if (animTime - lastGlowRefresh > 0.35) {
+      lastGlowRefresh = animTime;
       glowCtx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
       glowCtx.save();
       glowCtx.filter = 'blur(4px)';
@@ -1013,8 +1060,8 @@
     }
   }
 
-  function updateCupids(dt, stitchingDone, nameActive, tipX, tipY) {
-    // Trigger non-writer exits EXACTLY ONCE when stitching completes
+  function updateCupids(dt, stitchSpeed, swayOffset, stitchingDone, nameActive, tipX, tipY) {
+    // Trigger non-writer exits EXACTLY ONCE when ALL cupid work queues complete
     if (stitchingDone && !exitTriggered) {
       exitTriggered = true;
       for (let i = 0; i < cupids.length; i++) {
@@ -1037,7 +1084,7 @@
     }
 
     // Update every cupid independently (strictly zero spawning)
-    const minSpacing = viewW < 640 ? 28 : 34;
+    const minSpacing = viewW < 640 ? 24 : 30;
     for (let i = 0; i < cupids.length; i++) {
       const c = cupids[i];
       if (c.state === 'GONE') continue;
@@ -1061,29 +1108,66 @@
           continue;
         }
         c.showThread = false;
-        const d = steerCupid(c, c.stitchAnchorX, c.stitchAnchorY + bobY, c.maxSpeed * 1.25, c.accel * 1.2, dt, c.exitCurveSign * 0.45);
-        if (d < 30) {
+        pickRegionTarget(c, swayOffset);
+        const d = steerCupid(c, c.stitchAnchorX, c.stitchAnchorY + bobY * 0.5, c.maxSpeed * 1.35, c.accel * 1.3, dt, c.exitCurveSign * 0.45);
+        if (d < 34) {
           c.state = 'STITCHING';
-          c.stitchTimer = 0.75 + Math.random() * 1.15;
         }
       } else if (c.state === 'STITCHING') {
-        // Advance through this cupid's own assigned Hilbert region continuously (never freeze!)
-        c.regionCursor += dt * c.regionSpeed * speedBoost;
-        pickRegionTarget(c);
-        c.hoverAngle += dt * c.hoverDir * (1.8 + (c.id % 4) * 0.3);
-        const hx = c.stitchAnchorX + Math.cos(c.hoverAngle) * c.hoverRadius;
-        const hy = c.stitchAnchorY + Math.sin(c.hoverAngle * 1.3) * (c.hoverRadius * 0.7) + bobY;
-        c.showThread = true;
-        steerCupid(c, hx, hy, c.maxSpeed * 0.78, c.accel, dt, 0);
+        if (c.workDone) {
+          c.showThread = false;
+          // Gentle waiting hover near last stitch while peers finish remaining regions
+          c.hoverAngle += dt * c.hoverDir * 1.5;
+          const hx = c.stitchAnchorX + Math.cos(c.hoverAngle) * (c.hoverRadius + 8);
+          const hy = c.stitchAnchorY + Math.sin(c.hoverAngle * 1.2) * (c.hoverRadius + 4) + bobY;
+          steerCupid(c, hx, hy, c.maxSpeed * 0.55, c.accel * 0.8, dt, 0);
+        } else {
+          // Advance progress on THIS cupid's actual owned thread paths (cupid drives the reveal!)
+          const progressBudget = c.pathsPerSec * stitchSpeed * dt;
+          let remaining = progressBudget;
+          let committedAny = false;
+          const maxCommitsPerFrame = 80;
+          let commits = 0;
 
-        c.stitchTimer -= dt;
-        if (c.stitchTimer <= 0 && !stitchingDone) {
-          c.state = 'TRANSITIONING';
-          c.transitionTimer = 0.45 + Math.random() * 0.45;
-          // Jump to a fresh varied spot inside the cupid's own region
-          const span = Math.max(1, c.regionEnd - c.regionStart);
-          c.regionCursor += Math.max(3, Math.floor(span * (0.14 + Math.random() * 0.22)));
-          pickRegionTarget(c);
+          while (remaining > 0 && !c.workDone && commits < maxCommitsPerFrame) {
+            const need = 1 - c.threadProgress;
+            if (remaining >= need) {
+              commitThreadPath(c.currentThreadIdx);
+              revealedCount++;
+              commits++;
+              committedAny = true;
+              remaining -= need;
+              c.threadProgress = 0;
+              c.currentThreadIdx++;
+              if (c.currentThreadIdx >= c.regionEnd) {
+                c.workDone = true;
+              }
+            } else {
+              c.threadProgress += remaining;
+              remaining = 0;
+            }
+          }
+
+          if (!c.workDone) {
+            // Render partially revealed active thread right behind this cupid's needle tip
+            drawPartialActivePath(c.currentThreadIdx, c.threadProgress, swayOffset);
+            pickRegionTarget(c, swayOffset);
+            c.showThread = true;
+            // Position cupid so its golden needle tip aligns cleanly with the active stitch point
+            steerCupid(c, c.threadTipX - 11 * c.scale, c.threadTipY - 7 * c.scale + bobY * 0.25, c.maxSpeed * 1.25, 8.5, dt, 0);
+          } else {
+            c.showThread = false;
+            if (committedAny) {
+              // Subtle sparkle/heart when a cupid finishes its assigned region
+              hearts.push({
+                x: c.x,
+                y: c.y,
+                vx: (Math.random() - 0.5) * 35,
+                vy: -20 - Math.random() * 25,
+                life: 0.75
+              });
+            }
+          }
         }
       } else if (c.state === 'TRANSITIONING') {
         c.showThread = false;
@@ -1091,7 +1175,6 @@
         const d = steerCupid(c, c.stitchAnchorX, c.stitchAnchorY + bobY, c.maxSpeed * 0.95, c.accel, dt, c.hoverDir * 0.45);
         if (d < 24 || c.transitionTimer <= 0) {
           c.state = 'STITCHING';
-          c.stitchTimer = 0.8 + Math.random() * 1.2;
         }
       } else if (c.state === 'EXITING') {
         c.showThread = false;
@@ -1203,18 +1286,12 @@
     drawSkyAndAtmosphere(dt);
 
     const totalThreads = threadPaths.length;
-    const stitchFrac = clamp(elapsed / stitchDuration, 0, 1);
-    const targetThreads = reducedMotion ? totalThreads : Math.floor(stitchFrac * totalThreads);
-    if (targetThreads > revealedCount) {
-      advanceThreads(targetThreads);
-      const sec = Math.floor(stitchFrac * 8);
-      if (sec > lastPluckSection && soundEnabled && audioStarted) {
-        lastPluckSection = sec;
-        playTone(ARP_SCALE[sec % ARP_SCALE.length], 0.45, 'triangle', 0.07);
-      }
-    }
+    const sway = reducedMotion ? 0 : Math.sin(animTime * 1.3) * 1.4;
 
-    // Draw portrait glow + stitched portrait
+    // Periodic glow refresh derived strictly from revealed threads (never hidden full portrait)
+    refreshGlowIfNeeded();
+
+    // Draw portrait glow + committed stitched threads
     if (glowCanvas && (cfg.glowIntensity ?? 1.0) > 0.05) {
       ctx.save();
       ctx.globalAlpha = 0.32 * (cfg.glowIntensity ?? 1.0);
@@ -1222,11 +1299,20 @@
       ctx.restore();
     }
     if (revealCanvas) {
-      const sway = reducedMotion ? 0 : Math.sin(animTime * 1.3) * 1.4;
       ctx.drawImage(revealCanvas, drawRect.x + sway, drawRect.y, drawRect.w, drawRect.h);
     }
 
-    const stitchingDone = revealedCount >= totalThreads;
+    // Portrait completion is derived strictly from actual cupid work queues (no global timer!)
+    const stitchingDone = totalThreads === 0 || revealedCount >= totalThreads;
+    if (totalThreads > 0) {
+      const progressFrac = clamp(revealedCount / totalThreads, 0, 1);
+      const sec = Math.floor(progressFrac * 8);
+      if (sec > lastPluckSection && sec > 0 && soundEnabled && audioStarted) {
+        lastPluckSection = sec;
+        playTone(ARP_SCALE[sec % ARP_SCALE.length], 0.45, 'triangle', 0.07);
+      }
+    }
+
     if (stitchingDone && !finaleTriggered) {
       finaleTriggered = true;
       for (let i = 0; i < 18; i++) {
@@ -1240,7 +1326,7 @@
       }
     }
 
-    // Name-writing finale or final illuminated state
+    // Name-writing finale or final illuminated state (only AFTER all cupid work queues complete)
     let tipX = viewW * 0.5;
     let tipY = drawRect.y + drawRect.h + 40;
     const nameActive = stitchingDone && nameStrokes.length > 0 && !nameDone;
@@ -1265,8 +1351,8 @@
       drawNameGradientStroke(-1, 1);
     }
 
-    // Always update all cupids independently across every state (including staggered exits)
-    updateCupids(dt, stitchingDone, nameActive, tipX, tipY);
+    // Cupids stitch their own assigned paths, draw partial strokes, and exit after completion
+    updateCupids(dt, speed, sway, stitchingDone, nameActive, tipX, tipY);
 
     if (stitchingDone && (!nameStrokes.length || nameDone)) {
       idleAfterFinish += dt;
@@ -1485,7 +1571,7 @@
       return {
         count: threadPaths.length,
         rafActive: isActive,
-        detail: `cupids:${cupids.length} E:${states.ENTERING} S:${states.STITCHING} T:${states.TRANSITIONING} X:${states.EXITING} G:${states.GONE}`
+        detail: `done:${revealedCount}/${threadPaths.length} cupids:${cupids.length} E:${states.ENTERING} S:${states.STITCHING} T:${states.TRANSITIONING} X:${states.EXITING} G:${states.GONE}`
       };
     },
     cleanup
